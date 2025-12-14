@@ -1,0 +1,1055 @@
+const state = {
+  apiKey: localStorage.getItem("adminApiKey") || "",
+  status: "pending",
+  submissions: [],
+  filtered: [],
+  catalog: [],
+  catalogFiltered: [],
+  catalogMeta: {},
+  apiKeys: [],
+  interval: null,
+};
+
+const els = {
+  tokenInput: document.getElementById("token-input"),
+  saveAuth: document.getElementById("save-auth"),
+  clearAuth: document.getElementById("clear-auth"),
+  tokenStatus: document.getElementById("token-status"),
+  toggleToken: document.getElementById("toggle-token"),
+  statusFilter: document.getElementById("status-filter"),
+  searchInput: document.getElementById("search-input"),
+  sortSelect: document.getElementById("sort-select"),
+  submissionList: document.getElementById("submission-list"),
+  refreshList: document.getElementById("refresh-list"),
+  refreshAll: document.getElementById("refresh-all"),
+  exportJson: document.getElementById("export-json"),
+  statTotal: document.getElementById("stat-total"),
+  statPending: document.getElementById("stat-pending"),
+  statApproved: document.getElementById("stat-approved"),
+  statRejected: document.getElementById("stat-rejected"),
+  lastSync: document.getElementById("last-sync"),
+  toast: document.getElementById("toast"),
+  drawer: document.getElementById("detail-drawer"),
+  closeDrawer: document.getElementById("close-drawer"),
+  detailTitle: document.getElementById("detail-title"),
+  detailSubtitle: document.getElementById("detail-subtitle"),
+  detailStatus: document.getElementById("detail-status"),
+  detailSubmitted: document.getElementById("detail-submitted"),
+  detailReviewer: document.getElementById("detail-reviewer"),
+  detailReason: document.getElementById("detail-reason"),
+  detailNotes: document.getElementById("detail-notes"),
+  detailLink: document.getElementById("detail-link"),
+  detailCategory: document.getElementById("detail-category"),
+  detailAuth: document.getElementById("detail-auth"),
+  detailHttps: document.getElementById("detail-https"),
+  detailCors: document.getElementById("detail-cors"),
+  detailPricing: document.getElementById("detail-pricing"),
+  detailRate: document.getElementById("detail-rate"),
+  drawerApprove: document.getElementById("drawer-approve"),
+  drawerReject: document.getElementById("drawer-reject"),
+  drawerDelete: document.getElementById("drawer-delete"),
+  healthStatus: document.getElementById("health-status"),
+  checkHealth: document.getElementById("check-health"),
+  activityFeed: document.getElementById("activity-feed"),
+  envLabel: document.getElementById("env-label"),
+  actionApproveSelected: document.getElementById("action-approve-selected"),
+  actionRejectSelected: document.getElementById("action-reject-selected"),
+  actionClearFilters: document.getElementById("action-clear-filters"),
+  actionOpenHealth: document.getElementById("action-open-health"),
+  catalogSync: document.getElementById("catalog-sync"),
+  apiSourceFilter: document.getElementById("api-source-filter"),
+  apiSearchInput: document.getElementById("api-search-input"),
+  apiRefresh: document.getElementById("api-refresh"),
+  apiAddBtn: document.getElementById("api-add-btn"),
+  apiTableBody: document.getElementById("api-table-body"),
+  apiModal: document.getElementById("api-modal"),
+  apiModalClose: document.getElementById("api-modal-close"),
+  apiModalTitle: document.getElementById("api-modal-title"),
+  apiForm: document.getElementById("api-form"),
+  apiId: document.getElementById("api-id"),
+  apiName: document.getElementById("api-name"),
+  apiCategory: document.getElementById("api-category"),
+  apiLink: document.getElementById("api-link"),
+  apiDocs: document.getElementById("api-docs"),
+  apiAuth: document.getElementById("api-auth"),
+  apiHttps: document.getElementById("api-https"),
+  apiCors: document.getElementById("api-cors"),
+  apiType: document.getElementById("api-type"),
+  apiPricing: document.getElementById("api-pricing"),
+  apiRate: document.getElementById("api-rate"),
+  apiDescription: document.getElementById("api-description"),
+  apiCancel: document.getElementById("api-cancel"),
+  keyModal: document.getElementById("key-modal"),
+  keyModalClose: document.getElementById("key-modal-close"),
+  keyForm: document.getElementById("key-form"),
+  keyName: document.getElementById("key-name"),
+  keyModalCancel: document.getElementById("key-modal-cancel"),
+  createKeyBtn: document.getElementById("create-key-btn"),
+  apiKeysContainer: document.getElementById("api-keys-container"),
+  apiKeysTableBody: document.getElementById("api-keys-table-body"),
+};
+
+function authFetch(url, options = {}) {
+  if (!state.apiKey) {
+    throw new Error("API key required");
+  }
+  const headers = {
+    ...(options.headers || {}),
+    Authorization: `Bearer ${state.apiKey}`,
+  };
+  return fetch(url, { ...options, headers });
+}
+
+async function fetchApiMetadata(url) {
+  if (!url || state.catalogMeta[url]) return state.catalogMeta[url];
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+    const html = await res.text();
+    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].trim() : "API";
+
+    // Extract favicon
+    let favicon = null;
+    const faviconMatch =
+      html.match(
+        /<link[^>]*rel=["'].*icon.*["'][^>]*href=["']([^"']+)["'][^>]*>/i
+      ) ||
+      html.match(
+        /<link[^>]*href=["']([^"']+)["'][^>]*rel=["'].*icon.*["'][^>]*>/i
+      );
+    if (faviconMatch) {
+      let faviconUrl = faviconMatch[1];
+      // Convert relative URLs to absolute
+      if (!faviconUrl.startsWith("http")) {
+        try {
+          const baseUrl = new URL(url);
+          if (faviconUrl.startsWith("/")) {
+            favicon = `${baseUrl.protocol}//${baseUrl.host}${faviconUrl}`;
+          } else {
+            favicon = new URL(faviconUrl, url).href;
+          }
+        } catch (e) {
+          favicon = faviconUrl;
+        }
+      } else {
+        favicon = faviconUrl;
+      }
+    }
+
+    // Fallback to favicon.ico
+    if (!favicon) {
+      try {
+        const baseUrl = new URL(url);
+        favicon = `${baseUrl.protocol}//${baseUrl.host}/favicon.ico`;
+      } catch (e) {}
+    }
+
+    const statusCode = res.status;
+    const meta = {
+      title,
+      statusCode,
+      alive: statusCode >= 200 && statusCode < 500,
+      favicon,
+    };
+    state.catalogMeta[url] = meta;
+    return meta;
+  } catch (e) {
+    const meta = {
+      title: "Unreachable",
+      statusCode: null,
+      alive: false,
+      error: e.message,
+      favicon: null,
+    };
+    state.catalogMeta[url] = meta;
+    return meta;
+  }
+}
+
+function init() {
+  els.tokenInput.value = state.apiKey;
+  els.statusFilter.value = state.status;
+  updateTokenStatus();
+  setEnvLabel();
+  wireEvents();
+  fetchStats();
+  fetchHealth();
+  if (state.apiKey) {
+    fetchSubmissions();
+    fetchCatalog();
+    fetchApiKeys();
+  }
+}
+
+function setEnvLabel() {
+  const host = window.location.hostname;
+  if (host.includes("localhost") || host === "127.0.0.1") {
+    els.envLabel.textContent = "Local";
+  } else if (host.includes("vercel")) {
+    els.envLabel.textContent = "Preview";
+  } else {
+    els.envLabel.textContent = "Live";
+  }
+}
+
+function wireEvents() {
+  els.saveAuth?.addEventListener("click", saveAuth);
+  els.clearAuth?.addEventListener("click", clearAuth);
+  els.toggleToken?.addEventListener("click", toggleTokenVisibility);
+  els.statusFilter?.addEventListener("change", (e) => {
+    state.status = e.target.value;
+    fetchSubmissions();
+  });
+  els.searchInput?.addEventListener("input", applyFilters);
+  els.sortSelect?.addEventListener("change", applyFilters);
+  els.refreshList?.addEventListener("click", fetchSubmissions);
+  els.refreshAll?.addEventListener("click", () => {
+    fetchStats();
+    fetchSubmissions();
+    fetchCatalog();
+  });
+  els.exportJson?.addEventListener("click", exportJson);
+  els.submissionList?.addEventListener("click", handleTableClick);
+  els.closeDrawer?.addEventListener("click", () => toggleDrawer(false));
+  els.drawerApprove?.addEventListener("click", () => drawerAction("approve"));
+  els.drawerReject?.addEventListener("click", () => drawerAction("reject"));
+  els.drawerDelete?.addEventListener("click", () => drawerAction("delete"));
+  els.checkHealth?.addEventListener("click", fetchHealth);
+  els.actionApproveSelected?.addEventListener("click", bulkApprove);
+  els.actionRejectSelected?.addEventListener("click", bulkReject);
+  els.actionClearFilters?.addEventListener("click", clearFilters);
+  els.actionOpenHealth?.addEventListener("click", () =>
+    window.open("/health", "_blank")
+  );
+  els.apiRefresh?.addEventListener("click", fetchCatalog);
+  els.apiAddBtn?.addEventListener("click", () => openApiModal());
+  els.apiSourceFilter?.addEventListener("change", applyCatalogFilters);
+  els.apiSearchInput?.addEventListener("input", applyCatalogFilters);
+  els.apiTableBody?.addEventListener("click", handleCatalogClick);
+  els.apiModalClose?.addEventListener("click", closeApiModal);
+  els.apiCancel?.addEventListener("click", closeApiModal);
+  els.apiForm?.addEventListener("submit", submitApiForm);
+
+  // API Key Management event listeners
+  els.createKeyBtn?.addEventListener("click", openKeyModal);
+  els.keyModalClose?.addEventListener("click", closeKeyModal);
+  els.keyModalCancel?.addEventListener("click", closeKeyModal);
+  els.keyForm?.addEventListener("submit", createApiKey);
+}
+
+function saveAuth() {
+  const apiKey = els.tokenInput.value.trim();
+  state.apiKey = apiKey;
+  localStorage.setItem("adminApiKey", apiKey);
+  updateTokenStatus();
+  if (apiKey) {
+    showToast("API key saved. Fetching dashboard data...");
+    fetchApiKeys();
+    fetchSubmissions();
+    fetchCatalog();
+  } else {
+    showToast("API key required", "error");
+  }
+}
+
+function clearAuth() {
+  state.apiKey = "";
+  els.tokenInput.value = "";
+  localStorage.removeItem("adminApiKey");
+  updateTokenStatus();
+  showToast("API key cleared");
+}
+
+function toggleTokenVisibility() {
+  const type = els.tokenInput.type;
+  els.tokenInput.type = type === "password" ? "text" : "password";
+  els.toggleToken.textContent =
+    els.tokenInput.type === "password" ? "Show" : "Hide";
+}
+
+function updateTokenStatus() {
+  const container = document.getElementById("api-keys-container");
+  if (state.apiKey) {
+    els.tokenStatus.textContent = "Connected";
+    els.tokenStatus.style.color = "#22d3ee";
+    if (container) container.style.display = "block";
+  } else {
+    els.tokenStatus.textContent = "Disconnected";
+    els.tokenStatus.style.color = "#fbbf24";
+    if (container) container.style.display = "none";
+  }
+}
+
+async function fetchStats() {
+  try {
+    const res = await fetch("/submit/stats");
+    if (!res.ok) throw new Error("Failed to fetch stats");
+    const data = await res.json();
+    const stats = data.stats || {
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      total: 0,
+    };
+    els.statPending.textContent = stats.pending;
+    els.statApproved.textContent = stats.approved;
+    els.statRejected.textContent = stats.rejected;
+    els.statTotal.textContent = stats.total;
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function fetchHealth() {
+  try {
+    const res = await fetch("/health");
+    const ok = res.ok;
+    els.healthStatus.textContent = ok ? "Health: OK" : "Health: down";
+    els.healthStatus.style.color = ok ? "#22c55e" : "#ef4444";
+  } catch (err) {
+    els.healthStatus.textContent = "Health: unavailable";
+    els.healthStatus.style.color = "#ef4444";
+  }
+}
+
+async function fetchSubmissions() {
+  if (!state.apiKey) {
+    renderEmpty("Provide your admin API key to load submissions.");
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const res = await authFetch(`/admin/submissions?status=${state.status}`);
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new Error(err.message || "Failed to fetch submissions");
+    }
+
+    const data = await res.json();
+    state.submissions = data.data || [];
+    applyFilters();
+    stampSync();
+    logActivity(
+      `Fetched ${state.submissions.length} submissions (${state.status}).`
+    );
+  } catch (err) {
+    showToast(err.message, "error");
+    renderEmpty(err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function applyFilters() {
+  const query = els.searchInput.value.trim().toLowerCase();
+  const sort = els.sortSelect.value;
+
+  state.filtered = state.submissions.filter((item) => {
+    if (!query) return true;
+    const haystack = [
+      item.api?.name,
+      item.api?.description,
+      item.api?.category,
+      item.notes,
+      item.submitterName,
+      item.submitterEmail,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(query);
+  });
+
+  state.filtered.sort((a, b) => {
+    switch (sort) {
+      case "submittedAt-asc":
+        return new Date(a.submittedAt) - new Date(b.submittedAt);
+      case "submittedAt-desc":
+        return new Date(b.submittedAt) - new Date(a.submittedAt);
+      case "name-asc":
+        return (a.api?.name || "").localeCompare(b.api?.name || "");
+      case "name-desc":
+        return (b.api?.name || "").localeCompare(a.api?.name || "");
+      default:
+        return 0;
+    }
+  });
+
+  renderList();
+}
+
+function renderList() {
+  if (!state.filtered.length) {
+    renderEmpty("No submissions match the current filters.");
+    return;
+  }
+
+  els.submissionList.innerHTML = state.filtered
+    .map((item) => {
+      const statusClass = item.status || "pending";
+      return `<div class="table-row" data-id="${item.id}">
+        <div class="mono">${item.id}</div>
+        <div>
+          <div class="row-title">${item.api?.name || "Unnamed"}</div>
+          <div class="muted">${item.api?.category || ""}</div>
+        </div>
+        <div>
+          <div class="muted">${item.submitterName || "Anonymous"}</div>
+          <div class="muted">${item.submitterEmail || ""}</div>
+        </div>
+        <div><span class="badge ${statusClass}"><span class="status-dot ${statusClass}"></span>${
+        item.status
+      }</span></div>
+        <div class="muted">${formatDate(item.submittedAt)}</div>
+        <div class="actions-row">
+          <button class="mini-button" data-action="view" data-id="${
+            item.id
+          }">View</button>
+          <button class="mini-button" data-action="approve" data-id="${
+            item.id
+          }">Approve</button>
+          <button class="mini-button" data-action="reject" data-id="${
+            item.id
+          }">Reject</button>
+          <button class="mini-button" data-action="delete" data-id="${
+            item.id
+          }">Delete</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderEmpty(message) {
+  els.submissionList.innerHTML = `<div class="empty">${message}</div>`;
+}
+
+function handleTableClick(e) {
+  const action = e.target.dataset.action;
+  const id = e.target.dataset.id;
+  if (!action || !id) return;
+
+  if (action === "view") {
+    openDrawer(id);
+    return;
+  }
+
+  handleAction(action, id);
+}
+
+function openDrawer(id) {
+  const item = state.submissions.find((s) => s.id === id);
+  if (!item) return;
+
+  els.detailTitle.textContent = item.api?.name || "Unnamed";
+  els.detailSubtitle.textContent = item.api?.description || "No description";
+  els.detailStatus.textContent = item.status || "pending";
+  els.detailSubmitted.textContent = formatDate(item.submittedAt);
+  els.detailReviewer.textContent = item.reviewedBy || "—";
+  els.detailReason.textContent = item.rejectionReason || "—";
+  els.detailNotes.textContent = item.notes || "—";
+  els.detailLink.href = item.api?.link || "#";
+  els.detailLink.textContent = item.api?.link || "Open";
+  els.detailCategory.textContent = item.api?.category || "—";
+  els.detailAuth.textContent = item.api?.auth || "—";
+  els.detailHttps.textContent = String(item.api?.https ?? "—");
+  els.detailCors.textContent = item.api?.cors || "—";
+  els.detailPricing.textContent = item.api?.pricing || "—";
+  els.detailRate.textContent = item.api?.rateLimit || "—";
+
+  els.drawer.dataset.id = id;
+  toggleDrawer(true);
+}
+
+function toggleDrawer(open) {
+  if (open) {
+    els.drawer.classList.add("open");
+  } else {
+    els.drawer.classList.remove("open");
+  }
+}
+
+async function handleAction(action, id, presetReason = null) {
+  if (!state.apiKey) {
+    showToast("Add an admin API key first", "error");
+    return;
+  }
+
+  const payload = { submissionId: id, reviewedBy: "admin" };
+  let method = "POST";
+  let url = "";
+
+  if (action === "approve") {
+    url = "/admin/submissions/approve";
+    method = "POST";
+  } else if (action === "reject") {
+    const reason = presetReason ?? prompt("Rejection reason?");
+    if (!reason) return;
+    payload.rejectionReason = reason;
+    url = "/admin/submissions/reject";
+    method = "PUT";
+  } else if (action === "delete") {
+    if (!confirm("Delete this submission permanently?")) return;
+    url = "/admin/submissions/delete";
+    method = "DELETE";
+  }
+
+  try {
+    const res = await authFetch(url, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || "Action failed");
+
+    showToast(data.message || `${action} completed`);
+    logActivity(`${action.toUpperCase()} • ${id}`);
+    fetchStats();
+    fetchSubmissions();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function drawerAction(action) {
+  const id = els.drawer.dataset.id;
+  if (!id) return;
+  handleAction(action, id);
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return "—";
+  const d = new Date(dateStr);
+  return d.toLocaleString();
+}
+
+function showToast(message, type = "info") {
+  els.toast.textContent = message;
+  els.toast.classList.add("show");
+  els.toast.style.borderColor = type === "error" ? "#ef4444" : "var(--border)";
+  clearTimeout(els.toast._timer);
+  els.toast._timer = setTimeout(() => els.toast.classList.remove("show"), 2200);
+}
+
+function setLoading(isLoading) {
+  if (isLoading) {
+    els.refreshList.disabled = true;
+    els.refreshAll.disabled = true;
+  } else {
+    els.refreshList.disabled = false;
+    els.refreshAll.disabled = false;
+  }
+}
+
+function stampSync() {
+  const now = new Date().toLocaleTimeString();
+  els.lastSync.textContent = `Last sync: ${now}`;
+}
+
+function toggleAutoRefresh(enabled) {
+  state.autoRefresh = enabled;
+  els.autoRefreshToggle.checked = enabled;
+  localStorage.setItem("autoRefresh", enabled);
+  if (state.interval) {
+    clearInterval(state.interval);
+    state.interval = null;
+  }
+  if (enabled) {
+    state.interval = setInterval(() => {
+      fetchStats();
+      fetchSubmissions();
+    }, 45000);
+  }
+}
+
+function logActivity(text) {
+  const time = new Date().toLocaleTimeString();
+  const li = document.createElement("li");
+  li.textContent = `${time} — ${text}`;
+  els.activityFeed.prepend(li);
+  while (els.activityFeed.children.length > 8) {
+    els.activityFeed.removeChild(els.activityFeed.lastChild);
+  }
+}
+
+function exportJson() {
+  if (!state.filtered.length) {
+    showToast("Nothing to export", "error");
+    return;
+  }
+  const blob = new Blob([JSON.stringify(state.filtered, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `submissions-${state.status}-${Date.now()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showToast("Exported JSON");
+}
+
+function bulkApprove() {
+  const pending = state.filtered.filter((s) => s.status === "pending");
+  if (!pending.length) {
+    showToast("No pending items in view", "error");
+    return;
+  }
+  const sample = pending.slice(0, 5);
+  sample.forEach((item, idx) => {
+    setTimeout(() => handleAction("approve", item.id), idx * 200);
+  });
+  showToast(`Queued ${sample.length} approvals`);
+}
+
+function bulkReject() {
+  const pending = state.filtered.filter((s) => s.status === "pending");
+  if (!pending.length) {
+    showToast("No pending items in view", "error");
+    return;
+  }
+  const reason = prompt(
+    "Reason for rejection (applies to visible pending items)?"
+  );
+  if (!reason) return;
+  const sample = pending.slice(0, 5);
+  sample.forEach((item, idx) => {
+    setTimeout(() => handleAction("reject", item.id, reason), idx * 200);
+  });
+  showToast(`Queued ${sample.length} rejections`);
+}
+
+function clearFilters() {
+  els.searchInput.value = "";
+  els.sortSelect.value = "submittedAt-desc";
+  els.statusFilter.value = "pending";
+  state.status = "pending";
+  fetchSubmissions();
+}
+
+async function fetchCatalog() {
+  if (!state.apiKey) {
+    if (els.catalogSync)
+      els.catalogSync.textContent = "Catalog: API key required";
+    return;
+  }
+  try {
+    if (els.catalogSync) els.catalogSync.textContent = "Catalog: loading...";
+    const res = await authFetch("/admin/apis?source=all");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Failed to fetch catalog");
+    state.catalog = data.data || [];
+    applyCatalogFilters();
+    if (els.catalogSync)
+      els.catalogSync.textContent = `Catalog: ${state.catalog.length}`;
+  } catch (err) {
+    if (els.catalogSync) els.catalogSync.textContent = "Catalog: error";
+    showToast(err.message, "error");
+  }
+}
+
+function applyCatalogFilters() {
+  const source = els.apiSourceFilter.value;
+  const query = els.apiSearchInput.value.trim().toLowerCase();
+  state.catalogFiltered = state.catalog.filter((item) => {
+    if (source !== "all" && item.source !== source) return false;
+    if (!query) return true;
+    const hay = [
+      item.name,
+      item.category,
+      item.link,
+      item.description,
+      item.apiType,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(query);
+  });
+  renderCatalog();
+}
+
+function renderCatalog() {
+  if (!state.catalogFiltered.length) {
+    els.apiTableBody.innerHTML =
+      '<div class="empty">No APIs match the filters.</div>';
+    return;
+  }
+
+  els.apiTableBody.innerHTML = state.catalogFiltered
+    .map((api) => {
+      const isManual = api.source === "manual";
+      const meta = state.catalogMeta[api.link] || {
+        title: "loading...",
+        alive: null,
+        favicon: null,
+      };
+      const statusBadge =
+        meta.alive === null
+          ? ""
+          : meta.alive
+          ? "<span class='status-badge alive'>✓</span>"
+          : "<span class='status-badge dead'>✗</span>";
+      const faviconHtml = meta.favicon
+        ? `<img src="${meta.favicon}" alt="favicon" class="api-favicon" onerror="this.style.display='none'"/>`
+        : '<div class="api-favicon-placeholder">🔗</div>';
+      return `<div class="table-row catalog-row" data-id="${
+        api.id || ""
+      }" data-source="${api.source || "unknown"}" data-link="${api.link}">
+        <div class="api-header">
+          <div class="api-favicon-wrapper">${faviconHtml}</div>
+          <div class="api-info">
+            <div class="row-title">${api.name || api.API || "Unnamed"}</div>
+            <div class="muted">${meta.title || "loading..."}</div>
+            <div class="muted" style="font-size: 0.8rem; margin-top: 4px;">${
+              api.description || ""
+            }</div>
+          </div>
+        </div>
+        <div class="muted">${api.category || "—"}</div>
+        <div><span class="badge ${isManual ? "pending" : "approved"}">${
+        api.source || "unknown"
+      }</span>${statusBadge}</div>
+        <div class="muted"><a href="${
+          api.link || "#"
+        }" target="_blank" rel="noopener">Link</a></div>
+        <div class="actions-row">
+          <button class="mini-button" data-caction="view" data-id="${
+            api.id || ""
+          }">View</button>
+          <button class="mini-button" data-caction="edit" data-id="${
+            api.id || ""
+          }" ${isManual ? "" : "disabled"}>Edit</button>
+          <button class="mini-button" data-caction="delete" data-id="${
+            api.id || ""
+          }" ${isManual ? "" : "disabled"}>Delete</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  state.catalogFiltered.forEach((api) => {
+    if (api.link && !state.catalogMeta[api.link]) {
+      fetchApiMetadata(api.link).then(() => {
+        const row = els.apiTableBody.querySelector(`[data-id="${api.id}"]`);
+        if (row) {
+          const meta = state.catalogMeta[api.link];
+          const metaEl = row.querySelector(".muted");
+          if (metaEl) metaEl.textContent = meta.title;
+
+          // Update favicon
+          const faviconWrapper = row.querySelector(".api-favicon-wrapper");
+          if (faviconWrapper) {
+            if (meta.favicon) {
+              faviconWrapper.innerHTML = `<img src="${meta.favicon}" alt="favicon" class="api-favicon" onerror="this.style.display='none'"/>`;
+            }
+          }
+        }
+      });
+    }
+  });
+}
+
+function handleCatalogClick(e) {
+  if (!e.target.classList.contains("mini-button")) return;
+  const action = e.target.dataset.caction;
+  const id = e.target.dataset.id;
+  if (!action || !id) return;
+  const item = state.catalog.find((a) => a.id === id);
+  if (!item) return;
+  if (action === "view") {
+    window.open(item.documentation || item.link, "_blank");
+    return;
+  }
+  if (action === "edit") {
+    if (item.source !== "manual") {
+      showToast("Only manual entries can be edited", "error");
+      return;
+    }
+    openApiModal(item);
+  } else if (action === "delete") {
+    if (item.source !== "manual") {
+      showToast("Only manual entries can be deleted", "error");
+      return;
+    }
+    deleteManualApi(id);
+  }
+}
+
+function openApiModal(data = null) {
+  if (!state.apiKey) {
+    showToast("Add an admin API key first", "error");
+    return;
+  }
+  const isEdit = !!(data && data.id);
+  els.apiModalTitle.textContent = isEdit ? "Edit manual API" : "Add manual API";
+  els.apiId.value = data?.id || "";
+  els.apiName.value = data?.name || "";
+  els.apiCategory.value = data?.category || "";
+  els.apiLink.value = data?.link || "";
+  els.apiDocs.value = data?.documentation || data?.link || "";
+  els.apiAuth.value = data?.auth || "";
+  els.apiHttps.value = String(data?.https ?? true);
+  els.apiCors.value = data?.cors || "";
+  els.apiType.value = data?.apiType || "REST";
+  els.apiPricing.value = data?.pricing || "Unknown";
+  els.apiRate.value = data?.rateLimit || "Unknown";
+  els.apiDescription.value = data?.description || "";
+  els.apiModal.classList.add("open");
+  els.apiModal.setAttribute("aria-hidden", "false");
+}
+
+function closeApiModal() {
+  els.apiModal.classList.remove("open");
+  els.apiModal.setAttribute("aria-hidden", "true");
+}
+
+async function submitApiForm(e) {
+  e.preventDefault();
+  if (!state.apiKey) {
+    showToast("Add an admin API key first", "error");
+    return;
+  }
+  const payload = {
+    id: els.apiId.value || undefined,
+    name: els.apiName.value.trim(),
+    category: els.apiCategory.value.trim(),
+    link: els.apiLink.value.trim(),
+    documentation: els.apiDocs.value.trim(),
+    auth: els.apiAuth.value.trim(),
+    https: els.apiHttps.value === "true",
+    cors: els.apiCors.value.trim(),
+    apiType: els.apiType.value.trim(),
+    pricing: els.apiPricing.value.trim(),
+    rateLimit: els.apiRate.value.trim(),
+    description: els.apiDescription.value.trim(),
+  };
+
+  const isEdit = !!payload.id;
+  const method = isEdit ? "PUT" : "POST";
+  if (
+    !payload.name ||
+    !payload.link ||
+    !payload.description ||
+    !payload.category
+  ) {
+    showToast("Name, link, description, category are required", "error");
+    return;
+  }
+
+  try {
+    const res = await authFetch("/admin/apis", {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Save failed");
+    showToast(isEdit ? "Updated" : "Created");
+    closeApiModal();
+    fetchCatalog();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function deleteManualApi(id) {
+  if (!confirm("Delete this manual API?")) return;
+  try {
+    const res = await authFetch("/admin/apis", {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Delete failed");
+    showToast("Deleted manual API");
+    fetchCatalog();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+// ===== API KEY MANAGEMENT =====
+
+async function fetchApiKeys() {
+  try {
+    const res = await authFetch("/admin/api-keys");
+    const keys = await res.json();
+    if (res.ok) {
+      state.apiKeys = keys;
+      renderApiKeys();
+    }
+  } catch (err) {
+    console.error("Failed to fetch API keys:", err);
+  }
+}
+
+function renderApiKeys() {
+  const container = document.getElementById("api-keys-container");
+  const tbody = document.getElementById("api-keys-table-body");
+  if (!tbody) return;
+
+  // Show the container if we have an API key
+  if (container && state.apiKey) {
+    container.style.display = "block";
+  }
+
+  if (!state.apiKeys.length) {
+    tbody.innerHTML =
+      '<tr><td colspan="6" style="text-align: center; padding: 20px; color: rgba(255,255,255,0.5);">No API keys yet</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = state.apiKeys
+    .map(
+      (key) => `
+    <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+      <td style="padding: 10px 8px;">${key.name}</td>
+      <td style="padding: 10px 8px; font-family: monospace; font-size: 0.85rem;">${
+        key.keyPreview
+      }</td>
+      <td style="padding: 10px 8px;">${key.scope.join(", ")}</td>
+      <td style="padding: 10px 8px; font-size: 0.85rem;">${new Date(
+        key.createdAt
+      ).toLocaleDateString()}</td>
+      <td style="padding: 10px 8px; font-size: 0.85rem;">${
+        key.lastUsed ? new Date(key.lastUsed).toLocaleDateString() : "Never"
+      }</td>
+      <td style="padding: 10px 8px; text-align: center;">
+        <button class="mini-button" onclick="deleteApiKey('${
+          key.id
+        }')">Delete</button>
+      </td>
+    </tr>
+  `
+    )
+    .join("");
+}
+
+function openKeyModal() {
+  document.getElementById("key-modal").classList.add("open");
+  document.getElementById("key-form").reset();
+}
+
+function closeKeyModal() {
+  document.getElementById("key-modal").classList.remove("open");
+}
+
+async function createApiKey(e) {
+  e.preventDefault();
+
+  const name = document.getElementById("key-name").value.trim();
+  const scopeCheckboxes = document.querySelectorAll(
+    'input[name="scope"]:checked'
+  );
+  const scope = Array.from(scopeCheckboxes).map((cb) => cb.value);
+
+  if (!name || !scope.length) {
+    showToast("Provide key name and select at least one scope", "error");
+    return;
+  }
+
+  try {
+    const res = await authFetch("/admin/api-keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, scope }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || "Failed to create key");
+
+    showToast(
+      `✅ Key created! Copy this value before closing:\n\n${data.key.key}`,
+      "success"
+    );
+    closeKeyModal();
+    fetchApiKeys();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function deleteApiKey(id) {
+  if (!confirm("Delete this API key? It cannot be recovered.")) return;
+
+  try {
+    const res = await authFetch("/admin/api-keys", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || "Failed to delete key");
+
+    showToast("API key deleted");
+    fetchApiKeys();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+// Expose deleteApiKey globally for onclick handlers
+window.deleteApiKey = deleteApiKey;
+
+// PAGE NAVIGATION SETUP
+function setupPageNavigation() {
+  const navItems = document.querySelectorAll(".nav-item");
+  const pages = document.querySelectorAll(".page");
+  const pageTitle = document.getElementById("page-title");
+
+  const pageTitles = {
+    "api-keys": "API Keys",
+    submissions: "Pending Submissions",
+    catalog: "API Catalog",
+    health: "Health Check",
+    stats: "Statistics & Activity",
+  };
+
+  navItems.forEach((item) => {
+    item.addEventListener("click", (e) => {
+      e.preventDefault();
+      const pageId = item.getAttribute("data-page");
+
+      // Remove active class from all nav items and pages
+      navItems.forEach((ni) => ni.classList.remove("active"));
+      pages.forEach((p) => p.classList.remove("active"));
+
+      // Add active class to clicked nav item and corresponding page
+      item.classList.add("active");
+      const pageEl = document.getElementById(`page-${pageId}`);
+      if (pageEl) {
+        pageEl.classList.add("active");
+        pageTitle.textContent = pageTitles[pageId] || "Dashboard";
+      }
+    });
+  });
+
+  // Initialize with API Keys page visible
+  const defaultPage = document.querySelector('.nav-item[data-page="api-keys"]');
+  if (defaultPage) {
+    defaultPage.click();
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  setupPageNavigation();
+  init();
+});

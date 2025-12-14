@@ -1,0 +1,28 @@
+[
+  {
+    "id": "364ff63c-3bb2-4262-ab24-25a131e870cc",
+    "name": "Default Admin Key",
+    "key": "sk_81822e18fd3ea18845e42c93fbbd75ebf9ba48f457918801",
+    "scope": [
+      "admin",
+      "submit",
+      "search",
+      "recommend",
+      "apis"
+    ],
+    "createdAt": "2025-12-14T00:21:14.313Z",
+    "lastUsed": "2025-12-14T00:59:59.014Z",
+    "active": true
+  },
+  {
+    "id": "0cede331-7dbd-4511-8059-3dc04e55d326",
+    "name": "scrape",
+    "key": "sk_01337bd81f54e494e919c67d490e688cb65df110bbe5f38c",
+    "scope": [
+      "scrape"
+    ],
+    "createdAt": "2025-12-14T00:44:06.849Z",
+    "lastUsed": "2025-12-14T00:56:46.272Z",
+    "active": true
+  }
+]

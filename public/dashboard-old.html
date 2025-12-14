@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>Admin Dashboard — Public APIs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+  <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</head>
+<body class="dashboard-body">
+  <div class="bg-overlay bg-aurora"></div>
+  <div class="bg-overlay bg-grid"></div>
+
+  <header class="dash-nav">
+    <div class="brand">
+      <div class="brand-mark">
+        <img src="logo.png" alt="Public APIs logo" class="brand-logo" />
+      </div>
+      <div class="brand-copy">
+        <span class="brand-title">Public APIs</span>
+        <span class="brand-sub">Operations Hub</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <div class="env-pill" id="env-label">Live</div>
+      <a class="pill" href="/API_DOCUMENTATION.md" target="_blank" rel="noopener">API Docs</a>
+      <a class="pill" href="/" target="_blank" rel="noopener">Landing</a>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <section class="hero-panel glass">
+      <div class="hero-copy">
+        <p class="eyebrow">Admin cockpit</p>
+        <h1>Review submissions, approve fast, stay confident.</h1>
+        <p class="lede">Track incoming APIs, act on pending requests, and keep the catalog healthy with one focused workspace.</p>
+        <div class="hero-actions">
+          <button class="btn primary" id="refresh-all">
+            <ion-icon name="refresh"></ion-icon>
+            Sync data
+          </button>
+          <button class="btn ghost" id="check-health">
+            <ion-icon name="pulse"></ion-icon>
+            Check health
+          </button>
+          <span class="health-chip" id="health-status">Health: unknown</span>
+        </div>
+      </div>
+      <div class="hero-stats" id="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total submissions</div>
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-foot">Live counter</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pending review</div>
+          <div class="stat-value" id="stat-pending">—</div>
+          <div class="stat-foot warning">Needs action</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Approved</div>
+          <div class="stat-value" id="stat-approved">—</div>
+          <div class="stat-foot">Catalog ready</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Rejected</div>
+          <div class="stat-value" id="stat-rejected">—</div>
+          <div class="stat-foot">With reasons</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel glass" id="auth-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">API Keys</p>
+          <h2>Manage access credentials</h2>
+          <p class="muted">Create and manage API keys for dashboard and API access. Each key has specific permissions (scopes).</p>
+        </div>
+        <div class="chip" id="token-status">Disconnected</div>
+      </div>
+      
+      <!-- API Key Connection Input -->
+      <div class="auth-grid">
+        <label class="field">
+          <span>Admin API Key (to manage other keys)</span>
+          <div class="input-wrap">
+            <ion-icon name="key-outline"></ion-icon>
+            <input type="password" id="token-input" placeholder="sk_..." autocomplete="off" />
+            <button class="mini" id="toggle-token" type="button">Show</button>
+          </div>
+        </label>
+        <div class="field actions">
+          <button class="btn primary" id="save-auth">Connect</button>
+          <button class="btn ghost" id="clear-auth">Disconnect</button>
+        </div>
+      </div>
+
+      <!-- API Keys Table -->
+      <div id="api-keys-container" style="display: none;">
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin: 0; font-size: 1.1rem;">Active API Keys</h3>
+            <button class="btn primary" id="create-key-btn" style="padding: 6px 12px; font-size: 0.9rem;">+ Create Key</button>
+          </div>
+          
+          <div id="api-keys-list" style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.95rem;">
+              <thead>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.2);">
+                  <th style="text-align: left; padding: 10px 8px;">Name</th>
+                  <th style="text-align: left; padding: 10px 8px;">Key Preview</th>
+                  <th style="text-align: left; padding: 10px 8px;">Scopes</th>
+                  <th style="text-align: left; padding: 10px 8px;">Created</th>
+                  <th style="text-align: left; padding: 10px 8px;">Last Used</th>
+                  <th style="text-align: center; padding: 10px 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="api-keys-table-body">
+                <tr><td colspan="6" style="text-align: center; padding: 20px; color: rgba(255,255,255,0.5);">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Create/Edit API Key Modal -->
+    <div id="key-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="key-modal-title">Create New API Key</h2>
+          <button class="close-btn" id="key-modal-close">&times;</button>
+        </div>
+        <form id="key-form">
+          <div class="form-group">
+            <label>Key Name</label>
+            <input type="text" id="key-name" placeholder="e.g. Mobile App, Desktop Client" required />
+          </div>
+          <div class="form-group">
+            <label>Scopes (select what this key can do)</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+              <label style="display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" name="scope" value="admin" /> <span>Admin (manage keys)</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" name="scope" value="submit" /> <span>Submit APIs</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" name="scope" value="search" /> <span>Search</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" name="scope" value="recommend" /> <span>Recommend</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" name="scope" value="scrape" /> <span>Scrape</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" name="scope" value="apis" /> <span>APIs List</span>
+              </label>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn primary">Create Key</button>
+            <button type="button" class="btn ghost" id="key-modal-cancel">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <section class="panel glass" id="filters-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Submissions</p>
+          <h2>Work queue</h2>
+        </div>
+        <div class="pill ghost" id="last-sync">Last sync: —</div>
+      </div>
+      <div class="controls">
+        <div class="control">
+          <label>Status</label>
+          <select id="status-filter">
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+        <div class="control grow">
+          <label>Search</label>
+          <div class="input-wrap">
+            <ion-icon name="search-outline"></ion-icon>
+            <input type="text" id="search-input" placeholder="Search by name, submitter, category, notes" />
+          </div>
+        </div>
+        <div class="control">
+          <label>Sort</label>
+          <select id="sort-select">
+            <option value="submittedAt-desc">Newest first</option>
+            <option value="submittedAt-asc">Oldest first</option>
+            <option value="name-asc">Name A → Z</option>
+            <option value="name-desc">Name Z → A</option>
+          </select>
+        </div>
+        <div class="control buttons">
+          <button class="btn ghost" id="refresh-list">
+            <ion-icon name="refresh"></ion-icon>
+            Refresh
+          </button>
+          <button class="btn outline" id="export-json">
+            <ion-icon name="download"></ion-icon>
+            Export JSON
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <div class="table-head">
+          <div>ID</div>
+          <div>API</div>
+          <div>Submitter</div>
+          <div>Status</div>
+          <div>Submitted</div>
+          <div>Actions</div>
+        </div>
+        <div class="table-body" id="submission-list">
+          <div class="empty">No data yet. Fetch with your token.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel grid-2">
+      <div class="glass quick-actions">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Ops shortcuts</p>
+            <h2>Fast actions</h2>
+          </div>
+        </div>
+        <div class="shortcut-grid">
+          <button class="shortcut" id="action-approve-selected">
+            <ion-icon name="checkmark-circle"></ion-icon>
+            Bulk approve pending
+          </button>
+          <button class="shortcut" id="action-reject-selected">
+            <ion-icon name="close-circle"></ion-icon>
+            Bulk reject with reason
+          </button>
+          <button class="shortcut" id="action-clear-filters">
+            <ion-icon name="filter"></ion-icon>
+            Clear filters
+          </button>
+          <button class="shortcut" id="action-open-health">
+            <ion-icon name="pulse"></ion-icon>
+            Open health endpoint
+          </button>
+        </div>
+      </div>
+      <div class="glass activity" id="activity-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Activity</p>
+            <h2>Recent events</h2>
+          </div>
+        </div>
+        <ul class="activity-feed" id="activity-feed">
+          <li>Waiting for actions…</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel glass" id="catalog-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">API Catalog</p>
+          <h2>Manage scraped and manual APIs</h2>
+        </div>
+        <div class="pill ghost" id="catalog-sync">Catalog: —</div>
+      </div>
+
+      <div class="catalog-controls">
+        <div class="control">
+          <label>Source</label>
+          <select id="api-source-filter">
+            <option value="all">All</option>
+            <option value="manual">Manual only</option>
+            <option value="scraped">Scraped only</option>
+          </select>
+        </div>
+        <div class="control grow">
+          <label>Search</label>
+          <div class="input-wrap">
+            <ion-icon name="search-outline"></ion-icon>
+            <input type="text" id="api-search-input" placeholder="Search name, category, link" />
+          </div>
+        </div>
+        <div class="control buttons">
+          <button class="btn ghost" id="api-refresh">
+            <ion-icon name="refresh"></ion-icon>
+            Refresh catalog
+          </button>
+          <button class="btn primary" id="api-add-btn">
+            <ion-icon name="add-circle"></ion-icon>
+            Add manual API
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <div class="table-head catalog-head">
+          <div>Name</div>
+          <div>Category</div>
+          <div>Source</div>
+          <div>Link</div>
+          <div>Actions</div>
+        </div>
+        <div class="table-body" id="api-table-body">
+          <div class="empty">No catalog data yet. Refresh with your admin token.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="drawer" id="detail-drawer">
+    <div class="drawer-header">
+      <div>
+        <p class="eyebrow">Submission detail</p>
+        <h3 id="detail-title">—</h3>
+        <p class="muted" id="detail-subtitle"></p>
+      </div>
+      <button class="icon-button" id="close-drawer" aria-label="Close">
+        <ion-icon name="close"></ion-icon>
+      </button>
+    </div>
+    <div class="drawer-content" id="detail-body">
+      <div class="meta-row"><span>Status</span><span id="detail-status">—</span></div>
+      <div class="meta-row"><span>Submitted</span><span id="detail-submitted">—</span></div>
+      <div class="meta-row"><span>Reviewed by</span><span id="detail-reviewer">—</span></div>
+      <div class="meta-row"><span>Rejection reason</span><span id="detail-reason">—</span></div>
+      <div class="meta-row"><span>Notes</span><span id="detail-notes">—</span></div>
+      <div class="divider"></div>
+      <div class="meta-row"><span>Link</span><a id="detail-link" href="#" target="_blank" rel="noopener">Open</a></div>
+      <div class="meta-row"><span>Category</span><span id="detail-category">—</span></div>
+      <div class="meta-row"><span>Auth</span><span id="detail-auth">—</span></div>
+      <div class="meta-row"><span>HTTPS</span><span id="detail-https">—</span></div>
+      <div class="meta-row"><span>CORS</span><span id="detail-cors">—</span></div>
+      <div class="meta-row"><span>Pricing</span><span id="detail-pricing">—</span></div>
+      <div class="meta-row"><span>Rate limit</span><span id="detail-rate">—</span></div>
+    </div>
+    <div class="drawer-actions">
+      <button class="btn primary" id="drawer-approve">Approve</button>
+      <button class="btn danger" id="drawer-reject">Reject</button>
+      <button class="btn ghost" id="drawer-delete">Delete</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal" id="api-modal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Manual API</p>
+          <h3 id="api-modal-title">Add API</h3>
+        </div>
+        <button class="icon-button" id="api-modal-close" aria-label="Close">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+      <form id="api-form" class="modal-form">
+        <input type="hidden" id="api-id" />
+        <div class="form-grid">
+          <label class="field">
+            <span>Name</span>
+            <input type="text" id="api-name" required />
+          </label>
+          <label class="field">
+            <span>Category</span>
+            <input type="text" id="api-category" required />
+          </label>
+          <label class="field">
+            <span>Link</span>
+            <input type="url" id="api-link" required />
+          </label>
+          <label class="field">
+            <span>Documentation</span>
+            <input type="url" id="api-docs" />
+          </label>
+          <label class="field">
+            <span>Auth</span>
+            <input type="text" id="api-auth" placeholder="None / API Key / OAuth" />
+          </label>
+          <label class="field">
+            <span>HTTPS</span>
+            <select id="api-https">
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>CORS</span>
+            <input type="text" id="api-cors" placeholder="Yes / No / Unknown" />
+          </label>
+          <label class="field">
+            <span>API Type</span>
+            <input type="text" id="api-type" placeholder="REST / GraphQL / SOAP" />
+          </label>
+          <label class="field">
+            <span>Pricing</span>
+            <input type="text" id="api-pricing" placeholder="Free / Freemium / Paid" />
+          </label>
+          <label class="field">
+            <span>Rate limit</span>
+            <input type="text" id="api-rate" placeholder="Unknown / e.g. 1000/day" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Description</span>
+          <textarea id="api-description" rows="3" required></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="api-cancel">Cancel</button>
+          <button type="submit" class="btn primary" id="api-save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="dashboard.js" defer></script>
+</body>
+</html>

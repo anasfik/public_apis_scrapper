@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard API Test</title>
+  <style>
+    body {
+      font-family: monospace;
+      padding: 20px;
+      background: #0f172a;
+      color: #fff;
+    }
+    .test-section {
+      margin: 20px 0;
+      padding: 15px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+    }
+    button {
+      background: #22d3ee;
+      color: #0f172a;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover {
+      background: #06b6d4;
+    }
+    .result {
+      margin-top: 10px;
+      padding: 10px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 4px;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .success { color: #22d3ee; }
+    .error { color: #ef4444; }
+  </style>
+</head>
+<body>
+  <h1>🧪 Dashboard API Test Suite</h1>
+  
+  <div class="test-section">
+    <h2>1. Get Admin API Key</h2>
+    <button onclick="getApiKey()">Get Default Key</button>
+    <div id="key-result" class="result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>2. Test API Key Manager</h2>
+    <button onclick="listKeys()">List All Keys</button>
+    <button onclick="createTestKey()">Create Test Key</button>
+    <div id="keys-result" class="result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>3. Test Submissions</h2>
+    <button onclick="getSubmissions()">Get Submissions</button>
+    <button onclick="getStats()">Get Stats</button>
+    <div id="submissions-result" class="result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>4. Test API Catalog</h2>
+    <button onclick="getCatalog()">Get Catalog</button>
+    <button onclick="addTestApi()">Add Test API</button>
+    <div id="catalog-result" class="result"></div>
+  </div>
+
+  <script>
+    let adminKey = 'sk_81822e18fd3ea18845e42c93fbbd75ebf9ba48f457918801';
+
+    function log(elementId, message, isError = false) {
+      const el = document.getElementById(elementId);
+      el.className = 'result ' + (isError ? 'error' : 'success');
+      el.textContent = typeof message === 'object' ? JSON.stringify(message, null, 2) : message;
+    }
+
+    async function getApiKey() {
+      try {
+        const res = await fetch('/admin/api-keys', {
+          headers: { Authorization: `Bearer ${adminKey}` }
+        });
+        const data = await res.json();
+        log('key-result', `✓ Found ${data.length} key(s):\n\n` + JSON.stringify(data, null, 2));
+        
+        if (data.length > 0) {
+          log('key-result', `✓ Your admin key is working!\n\nKey Preview: ${data[0].keyPreview}\nScopes: ${data[0].scope.join(', ')}`);
+        }
+      } catch (err) {
+        log('key-result', '✗ Error: ' + err.message, true);
+      }
+    }
+
+    async function listKeys() {
+      try {
+        const res = await fetch('/admin/api-keys', {
+          headers: { Authorization: `Bearer ${adminKey}` }
+        });
+        const data = await res.json();
+        log('keys-result', `✓ Total Keys: ${data.length}\n\n` + JSON.stringify(data, null, 2));
+      } catch (err) {
+        log('keys-result', '✗ Error: ' + err.message, true);
+      }
+    }
+
+    async function createTestKey() {
+      try {
+        const res = await fetch('/admin/api-keys', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminKey}`
+          },
+          body: JSON.stringify({
+            name: 'Test Key ' + Date.now(),
+            scope: ['search', 'recommend']
+          })
+        });
+        const data = await res.json();
+        log('keys-result', `✓ Created!\n\nFull Key: ${data.key.key}\n\n` + JSON.stringify(data.key, null, 2));
+      } catch (err) {
+        log('keys-result', '✗ Error: ' + err.message, true);
+      }
+    }
+
+    async function getSubmissions() {
+      try {
+        const res = await fetch('/admin/submissions?status=all', {
+          headers: { Authorization: `Bearer ${adminKey}` }
+        });
+        const data = await res.json();
+        log('submissions-result', `✓ Found ${data.data?.length || 0} submission(s)\n\n` + JSON.stringify(data, null, 2));
+      } catch (err) {
+        log('submissions-result', '✗ Error: ' + err.message, true);
+      }
+    }
+
+    async function getStats() {
+      try {
+        const res = await fetch('/submit/stats');
+        const data = await res.json();
+        log('submissions-result', `✓ Stats:\n\nPending: ${data.stats.pending}\nApproved: ${data.stats.approved}\nRejected: ${data.stats.rejected}\nTotal: ${data.stats.total}`);
+      } catch (err) {
+        log('submissions-result', '✗ Error: ' + err.message, true);
+      }
+    }
+
+    async function getCatalog() {
+      try {
+        const res = await fetch('/admin/apis?source=all', {
+          headers: { Authorization: `Bearer ${adminKey}` }
+        });
+        const data = await res.json();
+        log('catalog-result', `✓ Found ${data.data?.length || 0} API(s)\n\n` + JSON.stringify(data.data?.slice(0, 3), null, 2) + '\n...(showing first 3)');
+      } catch (err) {
+        log('catalog-result', '✗ Error: ' + err.message, true);
+      }
+    }
+
+    async function addTestApi() {
+      try {
+        const res = await fetch('/admin/apis', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminKey}`
+          },
+          body: JSON.stringify({
+            name: 'Test API ' + Date.now(),
+            category: 'Testing',
+            link: 'https://example.com',
+            description: 'A test API',
+            auth: 'None',
+            https: true,
+            cors: 'Yes'
+          })
+        });
+        const data = await res.json();
+        log('catalog-result', `✓ Added!\n\n` + JSON.stringify(data, null, 2));
+      } catch (err) {
+        log('catalog-result', '✗ Error: ' + err.message, true);
+      }
+    }
+
+    // Auto-run on load
+    window.onload = () => {
+      log('key-result', 'Click "Get Default Key" to test...');
+      log('keys-result', 'Click buttons to test API key management...');
+      log('submissions-result', 'Click buttons to test submissions...');
+      log('catalog-result', 'Click buttons to test catalog...');
+    };
+  </script>
+</body>
+</html>

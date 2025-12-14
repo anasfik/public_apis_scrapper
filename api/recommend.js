@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { authenticate } = require("./auth");
+const { authenticate } = require("../lib/auth");
 
 // Get the latest export folder
 const getLatestExportFolder = () => {

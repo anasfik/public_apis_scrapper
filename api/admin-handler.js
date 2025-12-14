@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { validateApiKey, checkScope, readApiKeys, writeApiKeys, generateKey } = require("./api-keys");
+const { validateApiKey, checkScope, readApiKeys, writeApiKeys, generateKey } = require("../lib/api-keys");
 const crypto = require("crypto");
 
 // Authenticate admin using API keys

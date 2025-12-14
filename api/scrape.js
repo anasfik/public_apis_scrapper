@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const https = require("https");
 const http = require("http");
-const { authenticate } = require("./auth");
+const { authenticate } = require("../lib/auth");
 
 // Check if API endpoint is alive with timeout
 const checkApiStatus = (url) => {

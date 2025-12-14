@@ -4,7 +4,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
-const { getRoutes } = require("./api/routes.js");
+const { getRoutes } = require("./lib/routes.js");
 
 // Import route handlers
 const indexHandler = require("./api/index");

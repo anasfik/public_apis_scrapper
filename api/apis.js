@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { authenticate } = require("./auth");
+const { authenticate } = require("../lib/auth");
 
 const manualDir = path.join(process.cwd(), "data");
 const manualPath = path.join(manualDir, "manual-apis.json");

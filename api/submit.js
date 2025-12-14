@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { authenticate } = require("./auth");
+const { authenticate } = require("../lib/auth");
 
 // Validate API submission data
 const validateApiSubmission = (data) => {

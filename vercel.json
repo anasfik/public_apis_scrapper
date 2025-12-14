@@ -1,18 +1,9 @@
 {
-  "routes": [
+  "public": "public",
+  "rewrites": [
     {
-      "src": "/",
-      "has": [
-        { "type": "header", "key": "Accept", "value": "application/json" }
-      ],
-      "dest": "/api/index.js"
-    },
-    {
-      "src": "/",
-      "dest": "/landing.html"
-    },
-    { "src": "/admin/(.*)", "dest": "/api/admin-handler.js" },
-    { "src": "/api/(.*)", "dest": "/api/$1.js" },
-    { "src": "/(.*)", "dest": "/public/$1" }
+      "source": "/(.*)",
+      "destination": "/api/index-router.js"
+    }
   ]
 }

@@ -1,6 +1,12 @@
 const fs = require("fs");
 const path = require("path");
-const { validateApiKey, checkScope, readApiKeys, writeApiKeys, generateKey } = require("../lib/api-keys");
+const {
+  validateApiKey,
+  checkScope,
+  readApiKeys,
+  writeApiKeys,
+  generateKey,
+} = require("../lib/api-keys");
 const crypto = require("crypto");
 
 // Authenticate admin using API keys
@@ -163,7 +169,10 @@ const ensureFolders = () => {
 // Main handler
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, DELETE, OPTIONS"
+  );
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
 
   if (req.method === "OPTIONS") {
@@ -194,13 +203,19 @@ module.exports = async (req, res) => {
         let submissions = [];
 
         if (status === "pending" || status === "all") {
-          submissions = submissions.concat(getSubmissionsFromFolder(pendingDir));
+          submissions = submissions.concat(
+            getSubmissionsFromFolder(pendingDir)
+          );
         }
         if (status === "approved" || status === "all") {
-          submissions = submissions.concat(getSubmissionsFromFolder(approvedDir));
+          submissions = submissions.concat(
+            getSubmissionsFromFolder(approvedDir)
+          );
         }
         if (status === "rejected" || status === "all") {
-          submissions = submissions.concat(getSubmissionsFromFolder(rejectedDir));
+          submissions = submissions.concat(
+            getSubmissionsFromFolder(rejectedDir)
+          );
         }
 
         submissions.sort(
@@ -416,7 +431,11 @@ module.exports = async (req, res) => {
           lastUsed: k.lastUsed,
           active: k.active,
         }));
-        return res.json({ success: true, count: sanitized.length, data: sanitized });
+        return res.json({
+          success: true,
+          count: sanitized.length,
+          data: sanitized,
+        });
       }
 
       // POST create key
@@ -429,7 +448,9 @@ module.exports = async (req, res) => {
           id: crypto.randomUUID(),
           name,
           key: generateKey(),
-          scope: Array.isArray(scope) ? scope : ["search", "recommend", "submit"],
+          scope: Array.isArray(scope)
+            ? scope
+            : ["search", "recommend", "submit"],
           createdAt: new Date().toISOString(),
           lastUsed: null,
           active: true,
@@ -439,7 +460,8 @@ module.exports = async (req, res) => {
 
         return res.status(201).json({
           success: true,
-          message: "API key created. Store the key safely - it won't be shown again.",
+          message:
+            "API key created. Store the key safely - it won't be shown again.",
           key: newKey.key,
           keyData: {
             id: newKey.id,

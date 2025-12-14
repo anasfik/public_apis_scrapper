@@ -5,7 +5,6 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const { getRoutes } = require("./api/routes.js");
-const { requireApiKey } = require("./api/api-keys");
 
 // Import route handlers
 const indexHandler = require("./api/index");
@@ -15,11 +14,9 @@ const apisHandler = require("./api/apis");
 const searchHandler = require("./api/search");
 const recommendHandler = require("./api/recommend");
 const submitHandler = require("./api/submit");
-const adminHandler = require("./api/admin");
-const adminApisHandler = require("./api/admin-apis");
+const adminHandler = require("./api/admin-handler");
 const deleteAccountHandler = require("./api/delete-account");
 const privacyHandler = require("./api/privacy");
-const apiKeyManagerHandler = require("./api/api-key-manager");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -56,26 +53,25 @@ app.get("/health", healthHandler);
 app.post("/scrape", scrapeHandler);
 app.get("/scrape", scrapeHandler);
 app.get("/APIs.json", apisHandler);
-app.get("/admin/apis", adminApisHandler);
-app.post("/admin/apis", adminApisHandler);
-app.put("/admin/apis", adminApisHandler);
-app.delete("/admin/apis", adminApisHandler);
-app.get("/search", searchHandler);
-app.get("/recommend", recommendHandler);
-app.post("/submit", submitHandler);
-app.get("/submit/stats", submitHandler);
+// Admin routes - all handled by admin-handler
+app.get("/admin/apis", adminHandler);
+app.post("/admin/apis", adminHandler);
+app.put("/admin/apis", adminHandler);
+app.delete("/admin/apis", adminHandler);
 app.get("/admin/submissions", adminHandler);
 app.post("/admin/submissions/approve", adminHandler);
 app.put("/admin/submissions/reject", adminHandler);
 app.delete("/admin/submissions/delete", adminHandler);
+app.get("/admin/api-keys", adminHandler);
+app.post("/admin/api-keys", adminHandler);
+app.put("/admin/api-keys", adminHandler);
+app.delete("/admin/api-keys", adminHandler);
+app.get("/search", searchHandler);
+app.get("/recommend", recommendHandler);
+app.post("/submit", submitHandler);
+app.get("/submit/stats", submitHandler);
 app.get("/delete-account", deleteAccountHandler);
 app.get("/privacy", privacyHandler);
-
-// API Key Management (protected by API key with admin scope)
-app.get("/admin/api-keys", requireApiKey("admin"), apiKeyManagerHandler);
-app.post("/admin/api-keys", requireApiKey("admin"), apiKeyManagerHandler);
-app.put("/admin/api-keys", requireApiKey("admin"), apiKeyManagerHandler);
-app.delete("/admin/api-keys", requireApiKey("admin"), apiKeyManagerHandler);
 
 app.get("/landing-page", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "landing.html"));

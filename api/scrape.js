@@ -332,7 +332,20 @@ const scrapeApis = async () => {
   console.log(`Fetched ${publicApis.length} from PublicAPIs.io`);
   console.log(`Fetched ${publicApisDev.length} from Public APIs Dev`);
 
-  const allApis = [...publicApisDev, ...publicApis];
+  // Load manual APIs
+  const manualDir = path.join(__dirname, "..", "data");
+  const manualPath = path.join(manualDir, "manual-apis.json");
+  let manualApis = [];
+  if (fs.existsSync(manualPath)) {
+    try {
+      manualApis = JSON.parse(fs.readFileSync(manualPath, "utf8"));
+      console.log(`Loaded ${manualApis.length} manual APIs`);
+    } catch (e) {
+      console.error("Error reading manual APIs:", e.message);
+    }
+  }
+
+  const allApis = [...publicApisDev, ...publicApis, ...manualApis];
 
   // Deduplicate
   const seen = new Set();
@@ -381,29 +394,10 @@ const scrapeApis = async () => {
     JSON.stringify(categoryApisFormat, null, 2)
   );
 
-  // Save categories list
+  // Save categories list (now includes categories from manual APIs)
   const categoriesFileName = `categories.json`;
   const categoriesFilePath = path.join(timestampDir, categoriesFileName);
-  let categoriesList = Object.keys(categorizedApis).sort();
-
-  // Add manual API categories if they exist
-  const manualDir = path.join(__dirname, "..", "data");
-  const manualPath = path.join(manualDir, "manual-apis.json");
-  if (fs.existsSync(manualPath)) {
-    try {
-      const manualApis = JSON.parse(fs.readFileSync(manualPath, "utf8"));
-      const manualCategories = [
-        ...new Set(
-          manualApis
-            .map((api) => api.category)
-            .filter((cat) => cat && !categoriesList.includes(cat))
-        ),
-      ];
-      categoriesList = [...categoriesList, ...manualCategories].sort();
-    } catch (e) {
-      // Ignore errors reading manual APIs
-    }
-  }
+  const categoriesList = Object.keys(categorizedApis).sort();
 
   fs.writeFileSync(categoriesFilePath, JSON.stringify(categoriesList, null, 2));
 

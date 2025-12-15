@@ -39,7 +39,10 @@ module.exports = (req, res) => {
         );
         if (match) {
           // Parse timestamp: 2025-12-15T08-42-40.339Z -> 2025-12-15T08:42:40.339Z
-          const dateStr = entry.replace(/T(\d{2})-(\d{2})-(\d{2})/, "T$1:$2:$3");
+          const dateStr = entry.replace(
+            /T(\d{2})-(\d{2})-(\d{2})/,
+            "T$1:$2:$3"
+          );
           const time = new Date(dateStr).getTime();
           if (time > latestTime) {
             latestTime = time;
@@ -74,6 +77,22 @@ module.exports = (req, res) => {
     const categorizedData = JSON.parse(
       fs.readFileSync(categorizedPath, "utf8")
     );
+    
+    // Also read uncategorized data for APIs without proper categorization
+    let uncategorizedData = [];
+    const uncategorizedPath = path.join(exportDir, latestDir, "uncategorized.json");
+    if (fs.existsSync(uncategorizedPath)) {
+      uncategorizedData = JSON.parse(
+        fs.readFileSync(uncategorizedPath, "utf8")
+      );
+    }
+    
+    // Also read manual APIs
+    let manualApis = [];
+    const manualPath = path.join(__dirname, "..", "data", "manual-apis.json");
+    if (fs.existsSync(manualPath)) {
+      manualApis = JSON.parse(fs.readFileSync(manualPath, "utf8"));
+    }
 
     // Count APIs in each category
     const categoryCount = {};
@@ -83,6 +102,23 @@ module.exports = (req, res) => {
         if (categoryGroup.title && Array.isArray(categoryGroup.apis)) {
           categoryCount[categoryGroup.title] = categoryGroup.apis.length;
         }
+      });
+    }
+    
+    // Also count uncategorized APIs by their category field
+    if (Array.isArray(uncategorizedData)) {
+      uncategorizedData.forEach((api) => {
+        // Handle both old format (Category) and new format (category)
+        const category = api.category || api.Category || "Uncategorized";
+        categoryCount[category] = (categoryCount[category] || 0) + 1;
+      });
+    }
+    
+    // Also count manual APIs
+    if (Array.isArray(manualApis)) {
+      manualApis.forEach((api) => {
+        const category = api.category || "Uncategorized";
+        categoryCount[category] = (categoryCount[category] || 0) + 1;
       });
     }
 

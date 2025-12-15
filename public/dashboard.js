@@ -292,22 +292,174 @@ function updateTokenStatus() {
 
 async function fetchStats() {
   try {
-    const res = await fetch("/submit/stats");
+    // Fetch comprehensive stats
+    const res = await fetch("/stats/comprehensive");
     if (!res.ok) throw new Error("Failed to fetch stats");
     const data = await res.json();
-    const stats = data.stats || {
-      pending: 0,
-      approved: 0,
-      rejected: 0,
-      total: 0,
-    };
-    els.statPending.textContent = stats.pending;
-    els.statApproved.textContent = stats.approved;
-    els.statRejected.textContent = stats.rejected;
-    els.statTotal.textContent = stats.total;
+    
+    if (data.success && data.data) {
+      state.comprehensiveStats = data.data;
+      
+      // Update basic submission stats
+      const submission = data.data.submissions;
+      els.statPending.textContent = submission.pending;
+      els.statApproved.textContent = submission.approved;
+      els.statRejected.textContent = submission.rejected;
+      els.statTotal.textContent = submission.total;
+      
+      // Render comprehensive stats if page exists
+      renderComprehensiveStats(data.data);
+    }
   } catch (err) {
+    console.error("Failed to fetch stats:", err);
     showToast(err.message, "error");
   }
+}
+
+function renderComprehensiveStats(statsData) {
+  const statsContainer = document.getElementById("page-stats");
+  if (!statsContainer) return;
+  
+  const html = `
+    <section class="panel glass">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Overview</p>
+          <h2>Statistics & Activity</h2>
+          <p class="muted">Comprehensive dashboard statistics and system information.</p>
+        </div>
+      </div>
+
+      <!-- Quick Stats Grid -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 30px 0;">
+        <!-- Submissions Stats -->
+        <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+          <p class="muted" style="margin: 0 0 10px;">Total Submissions</p>
+          <p style="margin: 0; font-size: 2rem; font-weight: 600;">${statsData.submissions.total}</p>
+          <div style="margin-top: 12px; font-size: 0.85rem; color: rgba(255,255,255,0.5);">
+            <div>✓ ${statsData.submissions.approved} approved</div>
+            <div>⏳ ${statsData.submissions.pending} pending</div>
+            <div>✕ ${statsData.submissions.rejected} rejected</div>
+          </div>
+        </div>
+
+        <!-- APIs Stats -->
+        <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+          <p class="muted" style="margin: 0 0 10px;">Total APIs</p>
+          <p style="margin: 0; font-size: 2rem; font-weight: 600;">${statsData.apis.withManual || statsData.apis.total}</p>
+          <div style="margin-top: 12px; font-size: 0.85rem; color: rgba(255,255,255,0.5);">
+            <div>📊 ${statsData.apis.total} scraped</div>
+            <div>➕ ${statsData.apis.manual || 0} manual</div>
+            <div>📁 ${statsData.apis.categories} categories</div>
+          </div>
+        </div>
+
+        <!-- Last Scrape -->
+        <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+          <p class="muted" style="margin: 0 0 10px;">Last Scrape</p>
+          <p style="margin: 0; font-size: 1.5rem; font-weight: 600;">${statsData.scrape.lastScrapeTime || "Never"}</p>
+          <div style="margin-top: 12px; font-size: 0.85rem; color: rgba(255,255,255,0.5);">
+            <div>Total scrapes: ${statsData.scrape.scrapeCount}</div>
+            <div style="margin-top: 4px; word-break: break-word;">${statsData.scrape.lastScrapeTimestamp || "—"}</div>
+          </div>
+        </div>
+
+        <!-- API Keys Stats -->
+        <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+          <p class="muted" style="margin: 0 0 10px;">API Keys</p>
+          <p style="margin: 0; font-size: 2rem; font-weight: 600;">${statsData.apiKeys.total}</p>
+          <div style="margin-top: 12px; font-size: 0.85rem; color: rgba(255,255,255,0.5);">
+            <div>🔑 ${statsData.apiKeys.active} active</div>
+            <div>❌ ${statsData.apiKeys.inactive} inactive</div>
+            <div>📍 ${statsData.apiKeys.recentlyUsed} used today</div>
+          </div>
+        </div>
+
+        <!-- Exports Stats -->
+        <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+          <p class="muted" style="margin: 0 0 10px;">Exports</p>
+          <p style="margin: 0; font-size: 2rem; font-weight: 600;">${statsData.exports.totalExports}</p>
+          <div style="margin-top: 12px; font-size: 0.85rem; color: rgba(255,255,255,0.5);">
+            <div>Latest: ${statsData.exports.latestExport || "—"}</div>
+          </div>
+        </div>
+
+        <!-- System Stats -->
+        <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+          <p class="muted" style="margin: 0 0 10px;">System</p>
+          <p style="margin: 0; font-size: 1.2rem; font-weight: 600;">${statsData.system.platform}</p>
+          <div style="margin-top: 12px; font-size: 0.85rem; color: rgba(255,255,255,0.5);">
+            <div>Node: ${statsData.system.nodeVersion}</div>
+            <div>Memory: ${statsData.system.memoryUsage.heapUsed}/${statsData.system.memoryUsage.heapTotal} MB</div>
+            <div>Uptime: ${formatUptime(statsData.system.uptime)}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Exports -->
+      <div style="margin-top: 40px;">
+        <h3 style="margin: 0 0 15px; color: rgba(255,255,255,0.9);">Recent Exports</h3>
+        <div style="display: grid; gap: 10px;">
+          ${statsData.exports.exportDirs.map(exp => `
+            <div style="padding: 12px; background: rgba(59,130,246,0.1); border-left: 3px solid rgba(59,130,246,0.5); border-radius: 4px;">
+              <div style="font-weight: 600; color: rgba(255,255,255,0.9);">${exp.name}</div>
+              <div style="font-size: 0.85rem; color: rgba(255,255,255,0.6); margin-top: 4px;">${exp.time}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- File Explorer -->
+      <div style="margin-top: 40px;">
+        <h3 style="margin: 0 0 15px; color: rgba(255,255,255,0.9);">File Storage</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+          ${['exportFolder', 'dataFolder', 'submissionsFolder'].map(folder => `
+            <div style="background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 15px; max-height: 400px; overflow-y: auto;">
+              <div style="font-weight: 600; margin-bottom: 10px; color: rgba(59,130,246,1);">📁 ${folder === 'exportFolder' ? 'Export' : folder === 'dataFolder' ? 'Data' : 'Submissions'}</div>
+              <div style="font-size: 0.85rem;">
+                ${renderFileTree(statsData.files[folder])}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+  
+  statsContainer.innerHTML = html;
+}
+
+function renderFileTree(tree, indent = 0) {
+  if (!tree) return '<div style="color: rgba(255,255,255,0.5);">—</div>';
+  
+  const indentStyle = `margin-left: ${indent * 12}px`;
+  let html = '';
+  
+  if (tree.children && tree.children.length > 0) {
+    tree.children.slice(0, 20).forEach(child => {
+      if (child.type === 'file') {
+        html += `<div style="${indentStyle}; color: rgba(255,255,255,0.7); margin: 4px 0;">
+          📄 ${child.name} <span style="color: rgba(255,255,255,0.4);">(${child.sizeFormatted})</span>
+        </div>`;
+      } else {
+        html += `<div style="${indentStyle}; color: rgba(255,255,255,0.8); margin: 6px 0; font-weight: 500;">
+          📂 ${child.name}
+        </div>`;
+        if (child.children && child.children.length > 0) {
+          html += renderFileTree(child, indent + 1);
+        }
+      }
+    });
+  }
+  
+  return html || '<div style="color: rgba(255,255,255,0.4);">Empty folder</div>';
+}
+
+function formatUptime(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
 }
 
 async function fetchHealth() {
@@ -914,10 +1066,12 @@ async function deleteManualApi(id) {
 async function fetchCategories() {
   try {
     const res = await fetch("/categories");
-    if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to fetch categories`);
-    
+    if (!res.ok)
+      throw new Error(`HTTP ${res.status}: Failed to fetch categories`);
+
     const data = await res.json();
-    if (!data.success) throw new Error(data.error || "Failed to fetch categories");
+    if (!data.success)
+      throw new Error(data.error || "Failed to fetch categories");
 
     state.categories = data.data || [];
     renderCategories();
@@ -925,7 +1079,8 @@ async function fetchCategories() {
     console.error("Failed to fetch categories:", err);
     const grid = document.getElementById("categories-grid");
     if (grid) {
-      grid.innerHTML = '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">Failed to load categories</div>';
+      grid.innerHTML =
+        '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">Failed to load categories</div>';
     }
   }
 }

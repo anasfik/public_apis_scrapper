@@ -7,6 +7,7 @@ const state = {
   catalogFiltered: [],
   catalogMeta: {},
   apiKeys: [],
+  categories: [],
   interval: null,
 };
 
@@ -103,62 +104,26 @@ function authFetch(url, options = {}) {
 async function fetchApiMetadata(url) {
   if (!url || state.catalogMeta[url]) return state.catalogMeta[url];
   try {
+    // Use server-side proxy to avoid CORS issues
+    const proxyUrl = `/metadata?url=${encodeURIComponent(url)}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(proxyUrl, { signal: controller.signal });
     clearTimeout(timeout);
-    const html = await res.text();
-    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-    const title = titleMatch ? titleMatch[1].trim() : "API";
+    const data = await res.json();
 
-    // Extract favicon
-    let favicon = null;
-    const faviconMatch =
-      html.match(
-        /<link[^>]*rel=["'].*icon.*["'][^>]*href=["']([^"']+)["'][^>]*>/i
-      ) ||
-      html.match(
-        /<link[^>]*href=["']([^"']+)["'][^>]*rel=["'].*icon.*["'][^>]*>/i
-      );
-    if (faviconMatch) {
-      let faviconUrl = faviconMatch[1];
-      // Convert relative URLs to absolute
-      if (!faviconUrl.startsWith("http")) {
-        try {
-          const baseUrl = new URL(url);
-          if (faviconUrl.startsWith("/")) {
-            favicon = `${baseUrl.protocol}//${baseUrl.host}${faviconUrl}`;
-          } else {
-            favicon = new URL(faviconUrl, url).href;
-          }
-        } catch (e) {
-          favicon = faviconUrl;
-        }
-      } else {
-        favicon = faviconUrl;
-      }
-    }
-
-    // Fallback to favicon.ico
-    if (!favicon) {
-      try {
-        const baseUrl = new URL(url);
-        favicon = `${baseUrl.protocol}//${baseUrl.host}/favicon.ico`;
-      } catch (e) {}
-    }
-
-    const statusCode = res.status;
     const meta = {
-      title,
-      statusCode,
-      alive: statusCode >= 200 && statusCode < 500,
-      favicon,
+      title: data.title || "API",
+      favicon: data.favicon,
+      statusCode: 200,
+      alive: !data.error,
+      error: data.error,
     };
     state.catalogMeta[url] = meta;
     return meta;
   } catch (e) {
     const meta = {
-      title: "Unreachable",
+      title: "Loading...",
       statusCode: null,
       alive: false,
       error: e.message,
@@ -181,6 +146,7 @@ function init() {
     fetchSubmissions();
     fetchCatalog();
     fetchApiKeys();
+    fetchCategories();
   }
 }
 
@@ -232,6 +198,10 @@ function wireEvents() {
   els.apiModalClose?.addEventListener("click", closeApiModal);
   els.apiCancel?.addEventListener("click", closeApiModal);
   els.apiForm?.addEventListener("submit", submitApiForm);
+
+  // Categories event listeners
+  document.getElementById("category-refresh")?.addEventListener("click", fetchCategories);
+  document.getElementById("category-search-input")?.addEventListener("input", renderCategories);
 
   // API Key Management event listeners
   els.createKeyBtn?.addEventListener("click", openKeyModal);
@@ -928,6 +898,83 @@ async function deleteManualApi(id) {
   } catch (err) {
     showToast(err.message, "error");
   }
+}
+
+// ===== CATEGORIES MANAGEMENT =====
+
+async function fetchCategories() {
+  if (!state.apiKey) return;
+  try {
+    const res = await authFetch("/APIs.json");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Failed to fetch categories");
+    
+    // Extract unique categories from all APIs
+    const allApis = data.data || [];
+    const categories = {};
+    
+    if (Array.isArray(allApis)) {
+      // If data is array of categories (categorized.json format)
+      allApis.forEach((cat) => {
+        if (cat.title && Array.isArray(cat.apis)) {
+          categories[cat.title] = cat.apis.length;
+        }
+      });
+    } else {
+      // If data is flat array of APIs
+      allApis.forEach((api) => {
+        const cat = api.category || "Uncategorized";
+        categories[cat] = (categories[cat] || 0) + 1;
+      });
+    }
+    
+    state.categories = Object.entries(categories)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+    
+    renderCategories();
+  } catch (err) {
+    console.error("Failed to fetch categories:", err);
+  }
+}
+
+function renderCategories() {
+  const grid = document.getElementById("categories-grid");
+  if (!grid) return;
+  
+  if (!state.categories || !state.categories.length) {
+    grid.innerHTML = '<div class="empty">No categories found</div>';
+    return;
+  }
+  
+  const searchQuery = document.getElementById("category-search-input")?.value.toLowerCase() || "";
+  const filtered = state.categories.filter(cat =>
+    cat.name.toLowerCase().includes(searchQuery)
+  );
+  
+  grid.innerHTML = filtered.map(cat => `
+    <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(168, 85, 247, 0.3)); border: 1px solid rgba(99, 102, 241, 0.3); padding: 20px; border-radius: 12px; cursor: pointer; transition: all 0.2s;" onclick="filterByCategoryClick('${cat.name}')" onmouseover="this.style.transform='translateY(-2px); this.style.borderColor='rgba(99, 102, 241, 0.8)'" onmouseout="this.style.transform='none'; this.style.borderColor='rgba(99, 102, 241, 0.3)'">
+      <div style="font-size: 1.1rem; font-weight: 600; color: rgba(255,255,255,0.95); margin-bottom: 8px;">${cat.name}</div>
+      <div style="font-size: 2rem; font-weight: bold; color: rgba(99, 102, 241, 1);">${cat.count}</div>
+      <div style="font-size: 0.75rem; color: rgba(255,255,255,0.6); margin-top: 8px;">API${cat.count !== 1 ? 's' : ''}</div>
+    </div>
+  `).join("");
+}
+
+function filterByCategoryClick(categoryName) {
+  // Switch to catalog page and filter by category
+  document.querySelectorAll('[data-page]').forEach(el => {
+    el.classList.remove('active');
+  });
+  document.querySelector('[data-page="catalog"]').classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+  document.getElementById('page-catalog').style.display = 'block';
+  
+  // Set the category filter
+  if (els.apiSourceFilter) els.apiSourceFilter.value = 'all';
+  // Filter by searching category
+  state.catalogFiltered = state.catalog.filter(api => api.category === categoryName);
+  renderCatalog();
 }
 
 // ===== API KEY MANAGEMENT =====

@@ -194,6 +194,10 @@
             <ion-icon name="list-outline"></ion-icon>
             <span>API Catalog</span>
           </a>
+          <a class="nav-item" data-page="categories">
+            <ion-icon name="folder-outline"></ion-icon>
+            <span>Categories</span>
+          </a>
         </div>
 
         <!-- System Section -->
@@ -375,6 +379,33 @@
             </div>
 
             <div id="api-table-body" class="table"></div>
+          </section>
+        </div>
+
+        <!-- PAGE: Categories -->
+        <div id="page-categories" class="page">
+          <section class="panel glass">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Browse by Type</p>
+                <h2>API Categories</h2>
+                <p class="muted">Explore APIs organized by category. Includes both scraped and manually added APIs.</p>
+              </div>
+            </div>
+
+            <div class="catalog-controls">
+              <div class="control">
+                <label>Search Categories</label>
+                <input type="text" id="category-search-input" placeholder="Search categories..." />
+              </div>
+              <div class="control actions">
+                <button class="btn ghost" id="category-refresh">Refresh</button>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; padding: 20px 0;">
+              <div id="categories-grid"></div>
+            </div>
           </section>
         </div>
 

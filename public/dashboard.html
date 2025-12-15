@@ -413,6 +413,22 @@
               </div>
             </div>
 
+            <!-- Trendy categories selector -->
+            <div class="panel" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; margin-bottom: 12px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+                <div>
+                  <p class="eyebrow" style="margin-bottom: 4px;">Trendy Picks</p>
+                  <h3 style="margin: 0; font-size: 1.1rem;">Select trendy categories</h3>
+                  <p class="muted" style="margin: 4px 0 0;">Toggle categories to feature as "trendy" across the dashboard.</p>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button class="btn ghost" id="trendy-clear">Clear all</button>
+                  <button class="btn primary" id="trendy-refresh">Sync</button>
+                </div>
+              </div>
+              <div id="trendy-chips" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+            </div>
+
             <div id="categories-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 20px 0;"></div>
           </section>
         </div>

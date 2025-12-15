@@ -8,6 +8,7 @@ const state = {
   catalogMeta: {},
   apiKeys: [],
   categories: [],
+  trendyCategories: [],
   interval: null,
 };
 
@@ -88,6 +89,9 @@ const els = {
   createKeyBtn: document.getElementById("create-key-btn"),
   apiKeysContainer: document.getElementById("api-keys-container"),
   apiKeysTableBody: document.getElementById("api-keys-table-body"),
+  trendyChips: document.getElementById("trendy-chips"),
+  trendyClear: document.getElementById("trendy-clear"),
+  trendyRefresh: document.getElementById("trendy-refresh"),
 };
 
 function authFetch(url, options = {}) {
@@ -147,6 +151,7 @@ function init() {
     fetchSubmissions();
     fetchCatalog();
     fetchApiKeys();
+    fetchTrendyCategories();
   }
 }
 
@@ -209,6 +214,17 @@ function wireEvents() {
   document
     .getElementById("category-sort-select")
     ?.addEventListener("change", renderCategories);
+
+  // Trendy categories actions
+  els.trendyClear?.addEventListener("click", clearTrendyCategories);
+  els.trendyRefresh?.addEventListener("click", () => {
+    fetchTrendyCategories();
+  });
+  els.trendyChips?.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-category]");
+    if (!btn) return;
+    toggleTrendyCategory(btn.dataset.category);
+  });
 
   // API Key Management event listeners
   els.createKeyBtn?.addEventListener("click", openKeyModal);
@@ -1125,6 +1141,7 @@ async function fetchCategories() {
     }
 
     renderCategories();
+    renderTrendyChips();
   } catch (err) {
     console.error("Failed to fetch categories:", err);
     const grid = document.getElementById("categories-grid");
@@ -1265,6 +1282,106 @@ function renderCategories() {
   if (filtered.length === 0) {
     grid.innerHTML =
       '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">No categories match your search</div>';
+  }
+}
+
+// ===== TRENDY CATEGORIES =====
+
+async function fetchTrendyCategories() {
+  if (!state.apiKey) {
+    showToast("Add an admin API key first", "error");
+    return;
+  }
+  try {
+    const res = await authFetch("/trendy-categories");
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || "Failed to load trendy categories");
+    }
+    state.trendyCategories = data.categories || [];
+    renderTrendyChips();
+  } catch (err) {
+    console.error("Failed to fetch trendy categories:", err);
+    showToast(err.message || "Failed to load trendy categories", "error");
+  }
+}
+
+function renderTrendyChips() {
+  const container = els.trendyChips;
+  if (!container) return;
+
+  const categories = state.categories.map((c) => c.name);
+  if (!categories.length) {
+    container.innerHTML =
+      '<div style="color: rgba(255,255,255,0.6);">No categories available yet. Refresh after scraping.</div>';
+    return;
+  }
+
+  const chips = categories
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => {
+      const active = state.trendyCategories.includes(name);
+      return `<button data-category="${name}" class="chip" style="padding: 6px 10px; border-radius: 999px; border: 1px solid ${
+        active ? "#22d3ee" : "rgba(255,255,255,0.2)"
+      }; background: ${
+        active ? "rgba(34,211,238,0.15)" : "rgba(255,255,255,0.04)"
+      }; color: #fff; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;">
+        <span style="opacity: 0.9;">${name}</span>
+        ${
+          active
+            ? '<span style="font-size: 12px; color: #22d3ee;">●</span>'
+            : '<span style="font-size: 12px; color: rgba(255,255,255,0.4);">○</span>'
+        }
+      </button>`;
+    })
+    .join("");
+
+  container.innerHTML = chips;
+}
+
+async function toggleTrendyCategory(name) {
+  if (!state.apiKey) {
+    showToast("Add an admin API key first", "error");
+    return;
+  }
+  const trimmed = (name || "").trim();
+  if (!trimmed) return;
+
+  const set = new Set(state.trendyCategories);
+  if (set.has(trimmed)) {
+    set.delete(trimmed);
+  } else {
+    set.add(trimmed);
+  }
+  await saveTrendyCategories(Array.from(set));
+}
+
+async function clearTrendyCategories() {
+  if (!state.apiKey) {
+    showToast("Add an admin API key first", "error");
+    return;
+  }
+  if (!state.trendyCategories.length) return;
+  await saveTrendyCategories([]);
+}
+
+async function saveTrendyCategories(list) {
+  try {
+    const res = await authFetch("/trendy-categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ categories: list }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || "Failed to save");
+    }
+    state.trendyCategories = data.categories || [];
+    renderTrendyChips();
+    showToast("Trendy categories updated");
+  } catch (err) {
+    console.error("Failed to save trendy categories:", err);
+    showToast(err.message || "Failed to save trendy categories", "error");
   }
 }
 

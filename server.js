@@ -20,6 +20,7 @@ const privacyHandler = require("./api/privacy");
 const categoriesHandler = require("./api/categories");
 const statsHandler = require("./api/stats");
 const fileViewerHandler = require("./api/file-viewer");
+const trendyCategoriesHandler = require("./api/trendy-categories");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -57,6 +58,8 @@ app.post("/scrape", scrapeHandler);
 app.get("/scrape", scrapeHandler);
 app.get("/APIs.json", apisHandler);
 app.get("/categories", categoriesHandler);
+app.get("/trendy-categories", trendyCategoriesHandler);
+app.post("/trendy-categories", trendyCategoriesHandler);
 app.get("/stats/comprehensive", statsHandler);
 // Admin routes - all handled by admin-handler
 app.get("/admin/apis", adminHandler);

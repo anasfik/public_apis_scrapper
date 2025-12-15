@@ -1163,53 +1163,63 @@ function renderCategories() {
     filtered.sort((a, b) => b.count - a.count);
   }
 
-  // Color palette for cards
-  const colors = [
-    {
-      bg: "rgba(59, 130, 246, 0.15)",
-      border: "rgba(59, 130, 246, 0.5)",
-      accent: "rgb(59, 130, 246)",
-    },
-    {
-      bg: "rgba(139, 92, 246, 0.15)",
-      border: "rgba(139, 92, 246, 0.5)",
-      accent: "rgb(139, 92, 246)",
-    },
-    {
-      bg: "rgba(236, 72, 153, 0.15)",
-      border: "rgba(236, 72, 153, 0.5)",
-      accent: "rgb(236, 72, 153)",
-    },
-    {
-      bg: "rgba(34, 197, 94, 0.15)",
-      border: "rgba(34, 197, 94, 0.5)",
-      accent: "rgb(34, 197, 94)",
-    },
-    {
-      bg: "rgba(249, 115, 22, 0.15)",
-      border: "rgba(249, 115, 22, 0.5)",
-      accent: "rgb(249, 115, 22)",
-    },
-    {
-      bg: "rgba(14, 165, 233, 0.15)",
-      border: "rgba(14, 165, 233, 0.5)",
-      accent: "rgb(14, 165, 233)",
-    },
-    {
-      bg: "rgba(168, 85, 247, 0.15)",
-      border: "rgba(168, 85, 247, 0.5)",
-      accent: "rgb(168, 85, 247)",
-    },
-    {
-      bg: "rgba(236, 72, 153, 0.15)",
-      border: "rgba(236, 72, 153, 0.5)",
-      accent: "rgb(236, 72, 153)",
-    },
-  ];
+  // Deterministic unique color per category using a hash
+  function colorForCategory(name) {
+    const palette = [
+      {
+        bg: "rgba(59,130,246,0.15)",
+        border: "rgba(59,130,246,0.5)",
+        accent: "rgb(59,130,246)",
+      },
+      {
+        bg: "rgba(34,197,94,0.15)",
+        border: "rgba(34,197,94,0.5)",
+        accent: "rgb(34,197,94)",
+      },
+      {
+        bg: "rgba(234,179,8,0.15)",
+        border: "rgba(234,179,8,0.5)",
+        accent: "rgb(234,179,8)",
+      },
+      {
+        bg: "rgba(139,92,246,0.15)",
+        border: "rgba(139,92,246,0.5)",
+        accent: "rgb(139,92,246)",
+      },
+      {
+        bg: "rgba(14,165,233,0.15)",
+        border: "rgba(14,165,233,0.5)",
+        accent: "rgb(14,165,233)",
+      },
+      {
+        bg: "rgba(236,72,153,0.15)",
+        border: "rgba(236,72,153,0.5)",
+        accent: "rgb(236,72,153)",
+      },
+      {
+        bg: "rgba(249,115,22,0.15)",
+        border: "rgba(249,115,22,0.5)",
+        accent: "rgb(249,115,22)",
+      },
+      {
+        bg: "rgba(20,184,166,0.15)",
+        border: "rgba(20,184,166,0.5)",
+        accent: "rgb(20,184,166)",
+      },
+    ];
+    // Simple string hash
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = (hash << 5) - hash + name.charCodeAt(i);
+      hash |= 0; // Convert to 32bit int
+    }
+    const idx = Math.abs(hash) % palette.length;
+    return palette[idx];
+  }
 
   grid.innerHTML = filtered
-    .map((cat, idx) => {
-      const color = colors[idx % colors.length];
+    .map((cat) => {
+      const color = colorForCategory(cat.name || "");
       return `
     <div class="category-card" style="
       background: linear-gradient(135deg, ${color.bg}, ${color.bg});
@@ -1294,9 +1304,16 @@ function renderApiKeys() {
       (key) => `
     <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
       <td style="padding: 10px 8px;">${key.name}</td>
-      <td style="padding: 10px 8px; font-family: monospace; font-size: 0.85rem;">${
-        key.keyPreview
-      }</td>
+      <td style="padding: 10px 8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <code style="font-family: monospace; font-size: 0.85rem; color: rgba(255,255,255,0.85);">${
+            key.keyPreview
+          }</code>
+          <button class="mini-button" onclick="copyApiKey('${
+            key.id
+          }')" title="Copy full key">Copy</button>
+        </div>
+      </td>
       <td style="padding: 10px 8px;">${key.scope.join(", ")}</td>
       <td style="padding: 10px 8px; font-size: 0.85rem;">${new Date(
         key.createdAt
@@ -1381,6 +1398,23 @@ async function deleteApiKey(id) {
 
 // Expose deleteApiKey globally for onclick handlers
 window.deleteApiKey = deleteApiKey;
+
+// Copy API key functionality: fetch key securely then copy to clipboard
+async function copyApiKey(id) {
+  try {
+    const res = await authFetch("/admin/api-keys?id=" + encodeURIComponent(id));
+    const data = await res.json();
+    if (!res.ok || !data.success || !data.key || !data.key.key) {
+      throw new Error(data.error || "Failed to fetch key");
+    }
+    await navigator.clipboard.writeText(data.key.key);
+    showToast("API key copied to clipboard");
+  } catch (err) {
+    console.error("Copy key failed:", err);
+    showToast(err.message || "Could not copy key", "error");
+  }
+}
+window.copyApiKey = copyApiKey;
 
 // FILE VIEWER FUNCTIONS
 function openFileViewer(filePath) {

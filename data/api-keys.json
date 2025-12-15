@@ -11,7 +11,7 @@
       "apis"
     ],
     "createdAt": "2025-12-14T00:21:14.313Z",
-    "lastUsed": "2025-12-15T10:40:55.149Z",
+    "lastUsed": "2025-12-15T11:22:39.049Z",
     "active": true
   },
   {
@@ -23,6 +23,20 @@
     ],
     "createdAt": "2025-12-14T00:44:06.849Z",
     "lastUsed": "2025-12-15T10:04:29.478Z",
+    "active": true
+  },
+  {
+    "id": "01436c4b-6be9-4325-b972-35564cfb0905",
+    "name": "app client",
+    "key": "sk_7acfa9c797c1bb3d5b6d97b98566fc227454ea60c1a5e213",
+    "scope": [
+      "submit",
+      "search",
+      "recommend",
+      "apis"
+    ],
+    "createdAt": "2025-12-15T11:19:06.401Z",
+    "lastUsed": null,
     "active": true
   }
 ]

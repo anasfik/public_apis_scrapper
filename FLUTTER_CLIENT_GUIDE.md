@@ -16,6 +16,7 @@
 ## Overview
 
 This guide explains how to integrate the Public APIs Server with your Flutter app. The server provides:
+
 - **API Discovery** - Browse thousands of public APIs
 - **Search & Filter** - Find APIs by name, category, pricing, features
 - **Recommendations** - Get personalized API suggestions
@@ -59,6 +60,7 @@ dev_dependencies:
 ```
 
 Run:
+
 ```bash
 flutter pub get
 ```
@@ -71,7 +73,7 @@ Create `lib/constants/api_constants.dart`:
 class ApiConstants {
   static const String baseUrl = 'https://your-service-name.onrender.com';
   static const String authToken = 'your-secret-token-here';
-  
+
   // Endpoints
   static const String health = '/health';
   static const String apis = '/APIs.json';
@@ -481,6 +483,7 @@ class RecommendationResult {
 ```
 
 Generate models:
+
 ```bash
 flutter pub run build_runner build
 ```
@@ -513,11 +516,11 @@ class _ApisScreenState extends State<ApisScreen> {
   Future<List<CategoryApis>> _fetchApis() async {
     final apiService = ApiService();
     final response = await apiService.getApis(file: 'categorized');
-    
+
     final categorizedList = (response['data'] as List)
         .map((json) => CategoryApis.fromJson(json))
         .toList();
-    
+
     return categorizedList;
   }
 
@@ -1347,13 +1350,13 @@ void main() {
 
 ## Troubleshooting
 
-| Issue | Solution |
-|-------|----------|
-| 401 Unauthorized | Check `AUTH_TOKEN` is set correctly in constants |
-| 404 Not Found | Verify endpoint URL is correct, run `/scrape` first |
-| Timeout | Increase timeout duration, check network connection |
-| Models not generating | Run `flutter pub run build_runner build` |
-| CORS errors | Server handles CORS, ensure you're using correct headers |
+| Issue                 | Solution                                                 |
+| --------------------- | -------------------------------------------------------- |
+| 401 Unauthorized      | Check `AUTH_TOKEN` is set correctly in constants         |
+| 404 Not Found         | Verify endpoint URL is correct, run `/scrape` first      |
+| Timeout               | Increase timeout duration, check network connection      |
+| Models not generating | Run `flutter pub run build_runner build`                 |
+| CORS errors           | Server handles CORS, ensure you're using correct headers |
 
 ---
 

@@ -3,11 +3,13 @@
 ## Deployment Steps
 
 ### 1. Create a Render Account
+
 Sign up at [render.com](https://render.com) if you haven't already.
 
 ### 2. Deploy from GitHub
 
 #### Option A: Using Render Dashboard (Recommended)
+
 1. Click "New +" and select "Web Service"
 2. Connect your GitHub repository
 3. Configure the service:
@@ -21,6 +23,7 @@ Sign up at [render.com](https://render.com) if you haven't already.
 5. Click "Create Web Service"
 
 #### Option B: Using render.yaml (Infrastructure as Code)
+
 1. Push the `render.yaml` file to your repository
 2. In Render Dashboard, select "New +" → "Blueprint"
 3. Connect your repository
@@ -28,7 +31,9 @@ Sign up at [render.com](https://render.com) if you haven't already.
 5. Add the `AUTH_TOKEN` environment variable in the Render dashboard
 
 ### 3. Configure Environment Variables
+
 In your Render service settings, add:
+
 - `AUTH_TOKEN`: Your secret token for API authentication
 
 ## API Endpoints
@@ -36,19 +41,25 @@ In your Render service settings, add:
 Once deployed, your API will be available at `https://your-service-name.onrender.com`:
 
 ### GET /
+
 Server information and available endpoints
 
 ### GET /health
+
 Health check (no authentication required)
 
 ### GET /APIs.json
+
 Get the list of public APIs
+
 - **Authentication:** Required
 - **Headers:** `Authorization: Bearer <token>` OR
 - **Query:** `?token=<token>`
 
 ### POST /scrape
+
 Trigger API scraping to generate new data
+
 - **Authentication:** Required
 - **Method:** POST
 - **Headers:** `Authorization: Bearer <token>` OR
@@ -57,6 +68,7 @@ Trigger API scraping to generate new data
 ## Important Notes
 
 ### Dart Runtime Support
+
 Unlike serverless platforms, Render provides a persistent runtime environment where you can install and run Dart. The `/scrape` endpoint should work properly on Render.
 
 To install Dart on Render, you can add a build script in your `package.json`:
@@ -70,9 +82,11 @@ To install Dart on Render, you can add a build script in your `package.json`:
 ```
 
 ### Automatic Deployments
+
 Render automatically deploys your service when you push to your connected GitHub branch.
 
 ### Free Tier Limitations
+
 - Services on the free tier spin down after 15 minutes of inactivity
 - First request after spin down may take 30+ seconds
 - Consider upgrading to a paid plan for production use

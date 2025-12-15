@@ -1,6 +1,7 @@
 # AI Agent Prompt: Search API Integration
 
 ## Context
+
 You are integrating a powerful search and filtering system for a Public APIs discovery platform. The server provides a comprehensive `/search` endpoint that supports full-text search, multi-criterion filtering, sorting, and pagination. This prompt contains complete specifications for accurate implementation.
 
 ---
@@ -16,6 +17,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 ## Complete Query Parameters Reference
 
 ### 1. Text Search
+
 - **Parameter:** `q` (query)
 - **Type:** String
 - **Description:** Full-text search across API name, description, and category
@@ -26,6 +28,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 ### 2. Filtering Options
 
 #### 2.1 Pricing Filter
+
 - **Parameter:** `pricing`
 - **Type:** String or Array of Strings
 - **Possible Values:** `free`, `freemium`, `paid`, `Free`, `Freemium`, `Paid` (case-insensitive)
@@ -36,6 +39,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
   - Multiple: `?pricing=free&pricing=freemium` OR `?pricing=free,freemium`
 
 #### 2.2 Authentication Filter
+
 - **Parameter:** `auth`
 - **Type:** String or Array of Strings
 - **Possible Values:** `none`, `apiKey`, `OAuth`, `API Key`, `OAuth2.0`, `Bearer`, etc.
@@ -46,6 +50,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
   - Multiple: `?auth=apiKey&auth=OAuth`
 
 #### 2.3 CORS Support Filter
+
 - **Parameter:** `cors`
 - **Type:** String
 - **Possible Values:** `yes`, `no`, `unknown` (case-insensitive)
@@ -53,6 +58,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 - **Example:** `?cors=yes` (only APIs with CORS enabled)
 
 #### 2.4 HTTPS Support Filter
+
 - **Parameter:** `https`
 - **Type:** String (boolean)
 - **Possible Values:** `true`, `false`
@@ -60,6 +66,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 - **Example:** `?https=true` (only HTTPS-enabled APIs)
 
 #### 2.5 API Type Filter
+
 - **Parameter:** `apiType`
 - **Type:** String or Array of Strings
 - **Possible Values:** `REST`, `GraphQL`, `SOAP`, `WebSocket`, `gRPC`, etc.
@@ -70,6 +77,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
   - Multiple: `?apiType=REST&apiType=GraphQL`
 
 #### 2.6 Category Filter
+
 - **Parameter:** `category`
 - **Type:** String or Array of Strings
 - **Possible Values:** Any category (e.g., `Weather`, `Finance`, `Social`, `Maps`, `Email`, `Sports`, etc.)
@@ -80,6 +88,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
   - Multiple: `?category=Weather&category=Finance`
 
 #### 2.7 Alive Status Filter
+
 - **Parameter:** `alive`
 - **Type:** String (boolean)
 - **Possible Values:** `true`, `false`
@@ -88,6 +97,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 - **Example:** `?alive=true` (only working APIs)
 
 #### 2.8 Max Response Time Filter
+
 - **Parameter:** `maxResponseTime`
 - **Type:** Integer (milliseconds)
 - **Description:** Filter APIs with response time less than or equal to specified value
@@ -97,6 +107,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 ### 3. Sorting Options
 
 #### 3.1 Sort By
+
 - **Parameter:** `sortBy`
 - **Type:** String
 - **Possible Values:**
@@ -107,6 +118,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 - **Example:** `?sortBy=responseTime`
 
 #### 3.2 Sort Order
+
 - **Parameter:** `sortOrder`
 - **Type:** String
 - **Possible Values:**
@@ -119,6 +131,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 ### 4. Pagination
 
 #### 4.1 Page Number
+
 - **Parameter:** `page`
 - **Type:** Integer
 - **Minimum:** 1
@@ -126,6 +139,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 - **Example:** `?page=2`
 
 #### 4.2 Results Limit
+
 - **Parameter:** `limit`
 - **Type:** Integer
 - **Minimum:** 1
@@ -138,6 +152,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 ## Response Structure
 
 ### Success Response (200 OK)
+
 ```json
 {
   "success": true,
@@ -180,6 +195,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 ### Error Responses
 
 #### 401 Unauthorized
+
 ```json
 {
   "error": "Authentication required",
@@ -188,6 +204,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 ```
 
 #### 404 Not Found
+
 ```json
 {
   "error": "No API data found",
@@ -196,6 +213,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 ```
 
 #### 500 Server Error
+
 ```json
 {
   "error": "Search failed",
@@ -209,59 +227,66 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 
 Each API object in the `data` array contains:
 
-| Field | Type | Description | Example |
-|-------|------|-------------|---------|
-| `name` | String | API name | `"OpenWeather API"` |
-| `description` | String | API description | `"Weather forecasts in JSON"` |
-| `auth` | String | Authentication type | `"apiKey"`, `"OAuth"`, `"none"` |
-| `https` | String | HTTPS support | `"true"`, `"false"` |
-| `cors` | String | CORS support | `"yes"`, `"no"`, `"unknown"` |
-| `link` | String | API base URL | `"https://api.example.com"` |
-| `category` | String | API category | `"Weather"`, `"Finance"`, `"Maps"` |
-| `apiType` | String | API type | `"REST"`, `"GraphQL"`, `"SOAP"` |
-| `pricing` | String | Pricing model | `"Free"`, `"Freemium"`, `"Paid"` |
-| `rateLimit` | String | Rate limiting info | `"60 calls/minute"`, `"Unlimited"` |
-| `documentation` | String | Docs URL | `"https://docs.example.com"` |
-| `isAlive` | Boolean | API availability | `true`, `false` |
-| `responseTime` | Integer | Response time (ms) | `234`, `-1` (error) |
-| `statusCode` | Integer/null | HTTP status code | `200`, `404`, `null` |
-| `lastChecked` | String (ISO) | Last health check | `"2025-12-08T10:30:00.000Z"` |
+| Field           | Type         | Description         | Example                            |
+| --------------- | ------------ | ------------------- | ---------------------------------- |
+| `name`          | String       | API name            | `"OpenWeather API"`                |
+| `description`   | String       | API description     | `"Weather forecasts in JSON"`      |
+| `auth`          | String       | Authentication type | `"apiKey"`, `"OAuth"`, `"none"`    |
+| `https`         | String       | HTTPS support       | `"true"`, `"false"`                |
+| `cors`          | String       | CORS support        | `"yes"`, `"no"`, `"unknown"`       |
+| `link`          | String       | API base URL        | `"https://api.example.com"`        |
+| `category`      | String       | API category        | `"Weather"`, `"Finance"`, `"Maps"` |
+| `apiType`       | String       | API type            | `"REST"`, `"GraphQL"`, `"SOAP"`    |
+| `pricing`       | String       | Pricing model       | `"Free"`, `"Freemium"`, `"Paid"`   |
+| `rateLimit`     | String       | Rate limiting info  | `"60 calls/minute"`, `"Unlimited"` |
+| `documentation` | String       | Docs URL            | `"https://docs.example.com"`       |
+| `isAlive`       | Boolean      | API availability    | `true`, `false`                    |
+| `responseTime`  | Integer      | Response time (ms)  | `234`, `-1` (error)                |
+| `statusCode`    | Integer/null | HTTP status code    | `200`, `404`, `null`               |
+| `lastChecked`   | String (ISO) | Last health check   | `"2025-12-08T10:30:00.000Z"`       |
 
 ---
 
 ## Common Use Cases & Examples
 
 ### 1. Find Free Weather APIs
+
 ```
 GET /search?category=Weather&pricing=free&alive=true&token=YOUR_TOKEN
 ```
 
 ### 2. Fast REST APIs with No Authentication
+
 ```
 GET /search?apiType=REST&auth=none&maxResponseTime=300&sortBy=responseTime&sortOrder=asc&token=YOUR_TOKEN
 ```
 
 ### 3. HTTPS + CORS Enabled APIs for Frontend
+
 ```
 GET /search?https=true&cors=yes&alive=true&limit=50&token=YOUR_TOKEN
 ```
 
 ### 4. Search "payment" in Multiple Categories
+
 ```
 GET /search?q=payment&category=Finance&category=Payment&pricing=free&pricing=freemium&token=YOUR_TOKEN
 ```
 
 ### 5. Paginated Results (Page 3, 25 per page)
+
 ```
 GET /search?page=3&limit=25&sortBy=name&token=YOUR_TOKEN
 ```
 
 ### 6. Find Similar APIs to a Use Case
+
 ```
 GET /search?q=social%20media&apiType=REST&pricing=free&sortBy=responseTime&token=YOUR_TOKEN
 ```
 
 ### 7. Get Only Working APIs with Fast Response
+
 ```
 GET /search?alive=true&maxResponseTime=500&sortBy=responseTime&sortOrder=asc&token=YOUR_TOKEN
 ```
@@ -271,23 +296,28 @@ GET /search?alive=true&maxResponseTime=500&sortBy=responseTime&sortOrder=asc&tok
 ## Implementation Guidelines for AI Agent
 
 ### 1. Authentication
+
 **Always include authentication in one of two ways:**
+
 - **Header:** `Authorization: Bearer YOUR_TOKEN`
 - **Query:** `?token=YOUR_TOKEN` (append to URL)
 
 Example:
+
 ```javascript
 // Using header
-fetch('https://api.example.com/search?q=weather', {
-  headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
-})
+fetch("https://api.example.com/search?q=weather", {
+  headers: { Authorization: "Bearer YOUR_TOKEN" },
+});
 
 // Using query parameter
-fetch('https://api.example.com/search?q=weather&token=YOUR_TOKEN')
+fetch("https://api.example.com/search?q=weather&token=YOUR_TOKEN");
 ```
 
 ### 2. Multiple Filter Values
+
 When applying multiple values for the same filter, use one of these approaches:
+
 ```
 // Approach 1: Multiple parameters
 ?pricing=free&pricing=freemium
@@ -297,13 +327,17 @@ When applying multiple values for the same filter, use one of these approaches:
 ```
 
 ### 3. Combining Search with Filters
+
 Search query (`q`) and filters work together:
+
 ```
 ?q=weather&pricing=free&alive=true&https=true
 ```
+
 This finds APIs containing "weather" that are free, alive, and support HTTPS.
 
 ### 4. Pagination Logic
+
 ```javascript
 const page = 1;
 const limit = 20;
@@ -321,6 +355,7 @@ const currentPage = response.pagination.page;
 ```
 
 ### 5. Sorting Best Practices
+
 - **Default:** Results sorted by name (A-Z)
 - **Fastest APIs:** `?sortBy=responseTime&sortOrder=asc`
 - **Slowest APIs:** `?sortBy=responseTime&sortOrder=desc`
@@ -328,11 +363,13 @@ const currentPage = response.pagination.page;
 - **By category:** `?sortBy=category&sortOrder=asc`
 
 ### 6. Response Time Filtering
+
 - `responseTime = -1` means API didn't respond or error occurred
 - `maxResponseTime` filter automatically excludes `-1` values
 - Example: `?maxResponseTime=1000` returns only APIs responding within 1 second
 
 ### 7. Empty Results Handling
+
 ```javascript
 if (response.data.length === 0) {
   // No results found - adjust filters or search query
@@ -341,6 +378,7 @@ if (response.data.length === 0) {
 ```
 
 ### 8. Error Handling
+
 ```javascript
 // 401 - Invalid or missing token
 // 404 - No API data (scraper hasn't run yet)
@@ -359,6 +397,7 @@ if (response.status === 404) {
 ## Search Behavior Details
 
 ### Text Search (`q` parameter)
+
 - **Fields searched:** `name`, `description`, `category`
 - **Matching:** Partial, case-insensitive
 - **Example:** `q=weather` matches:
@@ -367,13 +406,16 @@ if (response.status === 404) {
   - Category: "Weather"
 
 ### Filter Application Order
+
 1. Text search (`q`) applied first
 2. All filters applied simultaneously (AND logic)
 3. Sorting applied to filtered results
 4. Pagination applied last
 
 ### Multiple Values Logic
+
 When using multiple values for the same filter:
+
 - **OR logic within same filter:** `?pricing=free&pricing=paid` returns APIs that are free OR paid
 - **AND logic across different filters:** `?pricing=free&alive=true` returns APIs that are free AND alive
 
@@ -392,33 +434,35 @@ When using multiple values for the same filter:
 ## Example Integration Code
 
 ### Basic Search Request
+
 ```javascript
 async function searchApis(query, filters = {}) {
   const params = new URLSearchParams({
     ...(query && { q: query }),
     ...filters,
-    token: 'YOUR_TOKEN'
+    token: "YOUR_TOKEN",
   });
 
   const response = await fetch(`https://api.example.com/search?${params}`);
   const data = await response.json();
-  
+
   return data;
 }
 
 // Usage
-const results = await searchApis('weather', {
-  pricing: 'free',
-  alive: 'true',
-  limit: 30
+const results = await searchApis("weather", {
+  pricing: "free",
+  alive: "true",
+  limit: 30,
 });
 ```
 
 ### Advanced Multi-Filter Search
+
 ```javascript
 async function advancedSearch(options) {
   const {
-    query = '',
+    query = "",
     pricing = [],
     auth = [],
     cors,
@@ -427,31 +471,31 @@ async function advancedSearch(options) {
     category = [],
     alive,
     maxResponseTime,
-    sortBy = 'name',
-    sortOrder = 'asc',
+    sortBy = "name",
+    sortOrder = "asc",
     page = 1,
-    limit = 20
+    limit = 20,
   } = options;
 
   const params = new URLSearchParams();
-  
-  if (query) params.append('q', query);
-  pricing.forEach(p => params.append('pricing', p));
-  auth.forEach(a => params.append('auth', a));
-  if (cors) params.append('cors', cors);
-  if (https !== undefined) params.append('https', https);
-  apiType.forEach(t => params.append('apiType', t));
-  category.forEach(c => params.append('category', c));
-  if (alive !== undefined) params.append('alive', alive);
-  if (maxResponseTime) params.append('maxResponseTime', maxResponseTime);
-  params.append('sortBy', sortBy);
-  params.append('sortOrder', sortOrder);
-  params.append('page', page);
-  params.append('limit', limit);
-  params.append('token', 'YOUR_TOKEN');
+
+  if (query) params.append("q", query);
+  pricing.forEach((p) => params.append("pricing", p));
+  auth.forEach((a) => params.append("auth", a));
+  if (cors) params.append("cors", cors);
+  if (https !== undefined) params.append("https", https);
+  apiType.forEach((t) => params.append("apiType", t));
+  category.forEach((c) => params.append("category", c));
+  if (alive !== undefined) params.append("alive", alive);
+  if (maxResponseTime) params.append("maxResponseTime", maxResponseTime);
+  params.append("sortBy", sortBy);
+  params.append("sortOrder", sortOrder);
+  params.append("page", page);
+  params.append("limit", limit);
+  params.append("token", "YOUR_TOKEN");
 
   const response = await fetch(`https://api.example.com/search?${params}`, {
-    headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
+    headers: { Authorization: "Bearer YOUR_TOKEN" },
   });
 
   return await response.json();
@@ -459,20 +503,21 @@ async function advancedSearch(options) {
 
 // Usage
 const results = await advancedSearch({
-  query: 'payment',
-  pricing: ['free', 'freemium'],
-  category: ['Finance', 'Payment'],
+  query: "payment",
+  pricing: ["free", "freemium"],
+  category: ["Finance", "Payment"],
   alive: true,
   https: true,
-  cors: 'yes',
+  cors: "yes",
   maxResponseTime: 500,
-  sortBy: 'responseTime',
-  sortOrder: 'asc',
-  limit: 50
+  sortBy: "responseTime",
+  sortOrder: "asc",
+  limit: 50,
 });
 ```
 
 ### Pagination Implementation
+
 ```javascript
 async function getAllPages(searchOptions, maxPages = 10) {
   const allResults = [];
@@ -480,10 +525,10 @@ async function getAllPages(searchOptions, maxPages = 10) {
   let hasMore = true;
 
   while (hasMore && currentPage <= maxPages) {
-    const response = await searchApis('', {
+    const response = await searchApis("", {
       ...searchOptions,
       page: currentPage,
-      limit: 50
+      limit: 50,
     });
 
     allResults.push(...response.data);

@@ -77,16 +77,20 @@ module.exports = (req, res) => {
     const categorizedData = JSON.parse(
       fs.readFileSync(categorizedPath, "utf8")
     );
-    
+
     // Also read uncategorized data for APIs without proper categorization
     let uncategorizedData = [];
-    const uncategorizedPath = path.join(exportDir, latestDir, "uncategorized.json");
+    const uncategorizedPath = path.join(
+      exportDir,
+      latestDir,
+      "uncategorized.json"
+    );
     if (fs.existsSync(uncategorizedPath)) {
       uncategorizedData = JSON.parse(
         fs.readFileSync(uncategorizedPath, "utf8")
       );
     }
-    
+
     // Also read manual APIs
     let manualApis = [];
     const manualPath = path.join(__dirname, "..", "data", "manual-apis.json");
@@ -104,7 +108,7 @@ module.exports = (req, res) => {
         }
       });
     }
-    
+
     // Also count uncategorized APIs by their category field
     if (Array.isArray(uncategorizedData)) {
       uncategorizedData.forEach((api) => {
@@ -113,7 +117,7 @@ module.exports = (req, res) => {
         categoryCount[category] = (categoryCount[category] || 0) + 1;
       });
     }
-    
+
     // Also count manual APIs
     if (Array.isArray(manualApis)) {
       manualApis.forEach((api) => {

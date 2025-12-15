@@ -19,6 +19,7 @@ const deleteAccountHandler = require("./api/delete-account");
 const privacyHandler = require("./api/privacy");
 const categoriesHandler = require("./api/categories");
 const statsHandler = require("./api/stats");
+const statsHandler = require("./api/stats");
 
 const app = express();
 const PORT = process.env.PORT || 3000;

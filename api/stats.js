@@ -4,7 +4,7 @@ const path = require("path");
 /**
  * GET /stats/comprehensive
  * Returns comprehensive statistics about the system
- * 
+ *
  * Response:
  * {
  *   success: boolean,
@@ -95,9 +95,7 @@ function getApisStats() {
     const categoriesPath = path.join(exportDir, latestDir, "categories.json");
 
     if (fs.existsSync(categorizedPath)) {
-      const categorized = JSON.parse(
-        fs.readFileSync(categorizedPath, "utf8")
-      );
+      const categorized = JSON.parse(fs.readFileSync(categorizedPath, "utf8"));
       categorized.forEach((cat) => {
         if (cat.apis) stats.categorized += cat.apis.length;
       });
@@ -140,9 +138,9 @@ function getScrapeStats() {
   };
 
   if (fs.existsSync(exportDir)) {
-    const entries = fs.readdirSync(exportDir).filter((e) =>
-      /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/.test(e)
-    );
+    const entries = fs
+      .readdirSync(exportDir)
+      .filter((e) => /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/.test(e));
     stats.scrapeCount = entries.length;
 
     if (entries.length > 0) {
@@ -217,7 +215,9 @@ function getExportsStats() {
       stats.oldestExport = entries[entries.length - 1];
       stats.exportDirs = entries.slice(0, 5).map((dir) => ({
         name: dir,
-        time: formatTimeAgo(new Date(dir.replace(/T(\d{2})-(\d{2})-(\d{2})/, "T$1:$2:$3"))),
+        time: formatTimeAgo(
+          new Date(dir.replace(/T(\d{2})-(\d{2})-(\d{2})/, "T$1:$2:$3"))
+        ),
       }));
     }
   }
@@ -229,7 +229,10 @@ function getFilesStats() {
   const result = {
     exportFolder: buildFileTree(path.join(__dirname, "..", "export"), 2),
     dataFolder: buildFileTree(path.join(__dirname, "..", "data"), 1),
-    submissionsFolder: buildFileTree(path.join(__dirname, "..", "submissions"), 2),
+    submissionsFolder: buildFileTree(
+      path.join(__dirname, "..", "submissions"),
+      2
+    ),
   };
 
   return result;
@@ -278,7 +281,10 @@ function buildFileTree(dirPath, maxDepth, currentDepth = 0, fileLimit = 50) {
 
     // Recursively populate subdirectories
     for (let i = 0; i < tree.children.length; i++) {
-      if (tree.children[i].type === "directory" && currentDepth < maxDepth - 1) {
+      if (
+        tree.children[i].type === "directory" &&
+        currentDepth < maxDepth - 1
+      ) {
         const subTree = buildFileTree(
           tree.children[i].path,
           maxDepth,

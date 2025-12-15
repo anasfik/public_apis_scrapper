@@ -4,7 +4,7 @@ const { authenticate } = require("../lib/auth");
 
 // Get the latest export folder
 const getLatestExportFolder = () => {
-  const exportDir = path.join(process.cwd(), "export");
+  const exportDir = path.join(__dirname, "..", "export");
 
   if (!fs.existsSync(exportDir)) {
     return null;
@@ -39,6 +39,36 @@ const loadCategorizedApis = () => {
   }
 
   return flattened;
+};
+
+// Load manual APIs
+const loadManualApis = () => {
+  const manualDir = path.join(__dirname, "..", "data");
+  const manualPath = path.join(manualDir, "manual-apis.json");
+
+  if (!fs.existsSync(manualPath)) return [];
+
+  try {
+    const data = JSON.parse(fs.readFileSync(manualPath, "utf8"));
+    return Array.isArray(data)
+      ? data.map((api) => ({
+          ...api,
+          source: "manual",
+        }))
+      : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+// Merge scraped and manual APIs
+const mergeAllApis = () => {
+  const scraped = loadCategorizedApis().map((api) => ({
+    ...api,
+    source: api.source || "scraped",
+  }));
+  const manual = loadManualApis();
+  return [...scraped, ...manual];
 };
 
 // Calculate similarity score between two APIs
@@ -257,7 +287,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const allApis = loadCategorizedApis();
+    const allApis = mergeAllApis();
 
     if (!allApis.length) {
       return res.status(404).json({

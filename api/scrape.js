@@ -361,7 +361,7 @@ const scrapeApis = async () => {
 
   // Save files
   const timestamp = new Date().toISOString().replace(/:/g, "-");
-  const exportDir = path.join(process.cwd(), "export");
+  const exportDir = path.join(__dirname, "..", "export");
   const timestampDir = path.join(exportDir, timestamp);
 
   if (!fs.existsSync(timestampDir)) {
@@ -384,7 +384,27 @@ const scrapeApis = async () => {
   // Save categories list
   const categoriesFileName = `categories.json`;
   const categoriesFilePath = path.join(timestampDir, categoriesFileName);
-  const categoriesList = Object.keys(categorizedApis).sort();
+  let categoriesList = Object.keys(categorizedApis).sort();
+
+  // Add manual API categories if they exist
+  const manualDir = path.join(__dirname, "..", "data");
+  const manualPath = path.join(manualDir, "manual-apis.json");
+  if (fs.existsSync(manualPath)) {
+    try {
+      const manualApis = JSON.parse(fs.readFileSync(manualPath, "utf8"));
+      const manualCategories = [
+        ...new Set(
+          manualApis
+            .map((api) => api.category)
+            .filter((cat) => cat && !categoriesList.includes(cat))
+        ),
+      ];
+      categoriesList = [...categoriesList, ...manualCategories].sort();
+    } catch (e) {
+      // Ignore errors reading manual APIs
+    }
+  }
+
   fs.writeFileSync(categoriesFilePath, JSON.stringify(categoriesList, null, 2));
 
   console.log(`\n✅ Export Summary:`);

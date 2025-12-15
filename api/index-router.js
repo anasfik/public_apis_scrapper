@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
       return indexHandler(req, res);
     } else {
       // Serve landing page
-      const landingPath = path.join(process.cwd(), "public", "landing.html");
+      const landingPath = path.join(__dirname, "..", "public", "landing.html");
       if (fs.existsSync(landingPath)) {
         res.setHeader("Content-Type", "text/html");
         return res.end(fs.readFileSync(landingPath));
@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
     if (pathname === "/dashboard") {
       fileName = "/dashboard.html";
     }
-    const filePath = path.join(process.cwd(), "public", fileName);
+    const filePath = path.join(__dirname, "..", "public", fileName);
     try {
       if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
         const ext = path.extname(filePath);

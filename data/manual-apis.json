@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "id": "manual-1765786903905-6cstw4",
+    "name": "OpenAI",
+    "description": "This API reference describes the RESTful, streaming, and realtime APIs you can use to interact with the OpenAI platform. REST APIs are usable via HTTP in any environment that supports HTTP requests. Language-specific SDKs are listed on the libraries page.",
+    "category": "AI",
+    "link": "https://api.openai.com/v1/",
+    "auth": "api key",
+    "https": true,
+    "cors": "Yes",
+    "apiType": "REST",
+    "pricing": "Pay as you go",
+    "rateLimit": "--",
+    "documentation": "https://platform.openai.com/docs/api-reference/introduction",
+    "source": "manual",
+    "createdAt": "2025-12-15T08:21:43.905Z",
+    "updatedAt": "2025-12-15T08:21:43.905Z"
+  }
+]

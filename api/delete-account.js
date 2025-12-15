@@ -7,7 +7,7 @@ let cachedMarkdown = null;
 const loadDeleteAccountMarkdown = () => {
   if (cachedMarkdown) return cachedMarkdown;
 
-  const mdPath = path.join(process.cwd(), "DELETE_ACCOUNT.md");
+  const mdPath = path.join(__dirname, "..", "DELETE_ACCOUNT.md");
 
   // Try local path first (for development)
   if (fs.existsSync(mdPath)) {

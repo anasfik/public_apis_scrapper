@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { authenticate } = require("../lib/auth");
 
-const manualDir = path.join(process.cwd(), "data");
+const manualDir = path.join(__dirname, "..", "data");
 const manualPath = path.join(manualDir, "manual-apis.json");
 
 const ensureManualFile = () => {
@@ -27,7 +27,7 @@ const readManualApis = () => {
 
 // Get the latest exported folder
 const getLatestExportFolder = () => {
-  const exportDir = path.join(process.cwd(), "export");
+  const exportDir = path.join(__dirname, "..", "export");
 
   if (!fs.existsSync(exportDir)) {
     return null;
@@ -47,7 +47,7 @@ const getLatestExportFolder = () => {
 
 // Get a specific file from a specific folder by folder name and filename
 const getExportFile = (folderName, fileName) => {
-  const exportDir = path.join(process.cwd(), "export");
+  const exportDir = path.join(__dirname, "..", "export");
   const filePath = path.join(exportDir, folderName, `${fileName}.json`);
 
   // Security check: ensure the path is within export directory

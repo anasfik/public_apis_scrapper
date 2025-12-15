@@ -7,7 +7,7 @@ let cachedMarkdown = null;
 const loadPrivacyPolicyMarkdown = () => {
   if (cachedMarkdown) return cachedMarkdown;
 
-  const mdPath = path.join(process.cwd(), "PRIVACY.md");
+  const mdPath = path.join(__dirname, "..", "PRIVACY.md");
 
   // Try local path first (for development)
   if (fs.existsSync(mdPath)) {

@@ -2,9 +2,54 @@ const fs = require("fs");
 const path = require("path");
 const { authenticate } = require("../lib/auth");
 
+/**
+ * =====================================================
+ * API DATA ARCHITECTURE EXPLANATION
+ * =====================================================
+ *
+ * This application manages two types of APIs in the catalog:
+ *
+ * 1. SCRAPED APIs (from public sources)
+ *    - Source: PublicAPIs.io and GitHub repositories
+ *    - Storage: /export/[timestamp]/ folder
+ *    - Files: categorized.json, uncategorized.json, categories.json
+ *    - Flow: Scraper retrieves APIs → Categorizes them → Exports to JSON files
+ *    - Usage: Read-only, bulk imported, always available
+ *    - Example source field: "scraped"
+ *
+ * 2. MANUAL APIs (user-added)
+ *    - Source: Admin dashboard (Add Manual API form)
+ *    - Storage: /data/manual-apis.json
+ *    - Flow: Admin adds via dashboard → Saved to manual-apis.json
+ *    - Usage: CRUD operations (Create, Read, Update, Delete)
+ *    - Example source field: "manual"
+ *
+ * WHEN CLIENT CALLS /search or /APIs.json:
+ * - Both scraped AND manual APIs are merged into one response
+ * - Scraped APIs are loaded from latest /export/[timestamp]/categorized.json
+ * - Manual APIs are loaded from /data/manual-apis.json
+ * - Results are combined and returned as a single array
+ * - Each API includes a "source" field indicating type
+ *
+ * DATA FLOW:
+ *
+ * Dashboard Admin View:
+ *   /admin/apis (GET) → loads all scraped + manual APIs
+ *   /admin/apis (POST) → adds new manual API
+ *   /admin/apis (PUT) → updates manual API
+ *   /admin/apis (DELETE) → deletes manual API
+ *
+ * Client API Calls:
+ *   /search?q=weather → searches both scraped and manual APIs
+ *   /APIs.json → returns complete catalog (scraped + manual)
+ *   Both responses include source field for each API
+ *
+ * =====================================================
+ */
+
 // Get the latest export folder
 const getLatestExportFolder = () => {
-  const exportDir = path.join(process.cwd(), "export");
+  const exportDir = path.join(__dirname, "..", "export");
 
   if (!fs.existsSync(exportDir)) {
     return null;
@@ -39,6 +84,36 @@ const loadCategorizedApis = () => {
   }
 
   return flattened;
+};
+
+// Load manual APIs
+const loadManualApis = () => {
+  const manualDir = path.join(__dirname, "..", "data");
+  const manualPath = path.join(manualDir, "manual-apis.json");
+
+  if (!fs.existsSync(manualPath)) return [];
+
+  try {
+    const data = JSON.parse(fs.readFileSync(manualPath, "utf8"));
+    return Array.isArray(data)
+      ? data.map((api) => ({
+          ...api,
+          source: "manual",
+        }))
+      : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+// Merge scraped and manual APIs
+const mergeAllApis = () => {
+  const scraped = loadCategorizedApis().map((api) => ({
+    ...api,
+    source: api.source || "scraped",
+  }));
+  const manual = loadManualApis();
+  return [...scraped, ...manual];
 };
 
 // Search APIs by query string
@@ -197,7 +272,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const allApis = loadCategorizedApis();
+    const allApis = mergeAllApis();
 
     if (!allApis.length) {
       return res.status(404).json({

@@ -358,6 +358,22 @@
               </div>
             </div>
 
+            <!-- Catalog Statistics -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px;">
+              <div style="background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99, 102, 241, 0.3); padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.85rem; color: rgba(255,255,255,0.6);">Total APIs</div>
+                <div style="font-size: 1.8rem; font-weight: bold; color: rgba(99, 102, 241, 1);" id="stat-catalog-total">0</div>
+              </div>
+              <div style="background: rgba(34, 197, 94, 0.2); border: 1px solid rgba(34, 197, 94, 0.3); padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.85rem; color: rgba(255,255,255,0.6);">Scraped</div>
+                <div style="font-size: 1.8rem; font-weight: bold; color: rgba(34, 197, 94, 1);" id="stat-catalog-scraped">0</div>
+              </div>
+              <div style="background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.3); padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.85rem; color: rgba(255,255,255,0.6);">Manual</div>
+                <div style="font-size: 1.8rem; font-weight: bold; color: rgba(245, 158, 11, 1);" id="stat-catalog-manual">0</div>
+              </div>
+            </div>
+
             <div id="api-table-body" class="table"></div>
           </section>
         </div>
@@ -580,6 +596,9 @@
         <div class="form-group">
           <label>Scopes (select what this key can do)</label>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+            <label style="display: flex; align-items: center; gap: 8px; grid-column: 1/-1; font-weight: bold;">
+              <input type="checkbox" name="scope" value="*" id="scope-all" /> <span>✓ All Scopes (wildcard)</span>
+            </label>
             <label style="display: flex; align-items: center; gap: 8px;">
               <input type="checkbox" name="scope" value="admin" /> <span>Admin (manage keys)</span>
             </label>

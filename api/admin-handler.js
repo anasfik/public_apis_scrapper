@@ -9,6 +9,43 @@ const {
 } = require("../lib/api-keys");
 const crypto = require("crypto");
 
+/**
+ * =====================================================
+ * ADMIN HANDLER - API MANAGEMENT
+ * =====================================================
+ *
+ * This handler manages the complete API catalog for administrators.
+ *
+ * ENDPOINTS:
+ *
+ * GET /admin/apis
+ *   - Returns all APIs (scraped + manual combined)
+ *   - Response includes total count and API array
+ *   - Each API has a "source" field: "scraped" or "manual"
+ *
+ * POST /admin/apis
+ *   - Creates a new MANUAL API entry
+ *   - Saves to /data/manual-apis.json
+ *   - Generates unique ID, records timestamp
+ *
+ * PUT /admin/apis
+ *   - Updates an existing MANUAL API entry
+ *   - Only manual APIs can be edited (scraped are read-only)
+ *   - Updates in /data/manual-apis.json
+ *
+ * DELETE /admin/apis
+ *   - Deletes a MANUAL API entry
+ *   - Only manual APIs can be deleted
+ *   - Removes from /data/manual-apis.json
+ *
+ * SCRAPED APIs (READ-ONLY):
+ *   - Loaded from latest /export/[timestamp]/categorized.json
+ *   - Merged with manual APIs before returning
+ *   - Cannot be edited/deleted via API (modify via scraper)
+ *
+ * =====================================================
+ */
+
 // Authenticate admin using API keys
 const authenticateAdmin = (req) => {
   const result = validateApiKey(req);
@@ -31,9 +68,9 @@ const authenticateAdmin = (req) => {
 };
 
 // Manual APIs management
-const manualDir = path.join(process.cwd(), "data");
+const manualDir = path.join(__dirname, "..", "data");
 const manualPath = path.join(manualDir, "manual-apis.json");
-const exportDir = path.join(process.cwd(), "export");
+const exportDir = path.join(__dirname, "..", "export");
 
 const ensureManualFile = () => {
   if (!fs.existsSync(manualDir)) {
@@ -153,10 +190,10 @@ const moveSubmission = (
 
 const ensureFolders = () => {
   const folders = [
-    path.join(process.cwd(), "submissions"),
-    path.join(process.cwd(), "submissions", "pending"),
-    path.join(process.cwd(), "submissions", "approved"),
-    path.join(process.cwd(), "submissions", "rejected"),
+    path.join(__dirname, "..", "submissions"),
+    path.join(__dirname, "..", "submissions", "pending"),
+    path.join(__dirname, "..", "submissions", "approved"),
+    path.join(__dirname, "..", "submissions", "rejected"),
   ];
 
   folders.forEach((folder) => {
@@ -426,6 +463,9 @@ module.exports = async (req, res) => {
         const sanitized = keys.map((k) => ({
           id: k.id,
           name: k.name,
+          keyPreview: `${k.key.substring(0, 7)}...${k.key.substring(
+            k.key.length - 4
+          )}`,
           scope: k.scope,
           createdAt: k.createdAt,
           lastUsed: k.lastUsed,

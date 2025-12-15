@@ -238,6 +238,36 @@ function wireEvents() {
   els.keyModalClose?.addEventListener("click", closeKeyModal);
   els.keyModalCancel?.addEventListener("click", closeKeyModal);
   els.keyForm?.addEventListener("submit", createApiKey);
+
+  // Handle wildcard scope toggle
+  const scopeAllCheckbox = document.getElementById("scope-all");
+  const scopeCheckboxes = document.querySelectorAll(
+    'input[name="scope"]:not(#scope-all)'
+  );
+  if (scopeAllCheckbox) {
+    scopeAllCheckbox.addEventListener("change", (e) => {
+      if (e.target.checked) {
+        // Disable all other checkboxes
+        scopeCheckboxes.forEach((cb) => {
+          cb.checked = false;
+          cb.disabled = true;
+        });
+      } else {
+        // Re-enable all checkboxes
+        scopeCheckboxes.forEach((cb) => {
+          cb.disabled = false;
+        });
+      }
+    });
+    // Also handle individual scope changes to uncheck wildcard
+    scopeCheckboxes.forEach((cb) => {
+      cb.addEventListener("change", () => {
+        if (cb.checked && scopeAllCheckbox.checked) {
+          scopeAllCheckbox.checked = false;
+        }
+      });
+    });
+  }
 }
 
 function saveAuth() {
@@ -687,6 +717,21 @@ function renderCatalog() {
     return;
   }
 
+  // Calculate stats
+  const total = state.catalog.length;
+  const scraped = state.catalog.filter(
+    (api) => api.source === "scraped"
+  ).length;
+  const manual = state.catalog.filter((api) => api.source === "manual").length;
+
+  // Update stats display
+  const statTotal = document.getElementById("stat-catalog-total");
+  const statScraped = document.getElementById("stat-catalog-scraped");
+  const statManual = document.getElementById("stat-catalog-manual");
+  if (statTotal) statTotal.textContent = total;
+  if (statScraped) statScraped.textContent = scraped;
+  if (statManual) statManual.textContent = manual;
+
   els.apiTableBody.innerHTML = state.catalogFiltered
     .map((api) => {
       const isManual = api.source === "manual";
@@ -890,9 +935,9 @@ async function deleteManualApi(id) {
 async function fetchApiKeys() {
   try {
     const res = await authFetch("/admin/api-keys");
-    const keys = await res.json();
+    const response = await res.json();
     if (res.ok) {
-      state.apiKeys = keys;
+      state.apiKeys = response.data || [];
       renderApiKeys();
     }
   } catch (err) {

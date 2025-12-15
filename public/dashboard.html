@@ -388,7 +388,10 @@
             <div class="panel-head">
               <div>
                 <p class="eyebrow">Browse by Type</p>
-                <h2>API Categories</h2>
+                <div style="display: flex; align-items: baseline; gap: 16px;">
+                  <h2>API Categories</h2>
+                  <span id="category-count" style="font-size: 14px; color: rgba(255, 255, 255, 0.6); font-weight: 500;"></span>
+                </div>
                 <p class="muted">Explore APIs organized by category. Includes both scraped and manually added APIs.</p>
               </div>
             </div>
@@ -660,6 +663,22 @@
           <button type="button" class="btn ghost" id="key-modal-cancel">Cancel</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- File Viewer Modal -->
+  <div id="file-viewer-modal" class="modal" style="display: none;">
+    <div class="modal-content" style="width: 90%; height: 90%; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+        <div>
+          <h2 id="file-viewer-title" style="margin: 0 0 5px 0;">File Viewer</h2>
+          <p id="file-viewer-path" style="margin: 0; font-size: 12px; color: rgba(255,255,255,0.6);"></p>
+        </div>
+        <button class="close-btn" id="file-viewer-close" style="background: none; border: none; color: #fff; font-size: 24px; cursor: pointer;">&times;</button>
+      </div>
+      <div id="file-viewer-content" style="flex: 1; overflow: auto; padding: 20px; background: rgba(0,0,0,0.3); font-family: 'Monaco', 'Menlo', 'Consolas', monospace; font-size: 13px; line-height: 1.5;">
+        <p style="color: rgba(255,255,255,0.5);">Loading...</p>
+      </div>
     </div>
   </div>
 

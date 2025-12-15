@@ -1,9 +1,0 @@
-{
-  "public": "public",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index-router.js"
-    }
-  ]
-}

@@ -25,7 +25,7 @@ This guide explains how to integrate the Public APIs Server with your Flutter ap
 ### Server URL
 
 ```dart
-const String BASE_URL = 'https://public-apis-scrapper-xxxxx.vercel.app';
+const String BASE_URL = 'https://your-service-name.onrender.com';
 // Or for local development:
 // const String BASE_URL = 'http://localhost:3000';
 ```
@@ -69,7 +69,7 @@ Create `lib/constants/api_constants.dart`:
 
 ```dart
 class ApiConstants {
-  static const String baseUrl = 'https://public-apis-scrapper-xxxxx.vercel.app';
+  static const String baseUrl = 'https://your-service-name.onrender.com';
   static const String authToken = 'your-secret-token-here';
   
   // Endpoints

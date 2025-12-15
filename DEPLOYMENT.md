@@ -1,32 +1,39 @@
-# Public APIs Scrapper - Vercel Deployment
+# Public APIs Scrapper - Render Deployment
 
 ## Deployment Steps
 
-### 1. Install Vercel CLI (if not already installed)
-```bash
-npm install -g vercel
-```
+### 1. Create a Render Account
+Sign up at [render.com](https://render.com) if you haven't already.
 
-### 2. Set Environment Variables
-In your Vercel project settings or via CLI:
-```bash
-vercel env add AUTH_TOKEN
-```
-Enter your secret token when prompted.
+### 2. Deploy from GitHub
 
-### 3. Deploy to Vercel
-```bash
-vercel
-```
+#### Option A: Using Render Dashboard (Recommended)
+1. Click "New +" and select "Web Service"
+2. Connect your GitHub repository
+3. Configure the service:
+   - **Name:** `public-apis-scrapper`
+   - **Environment:** `Node`
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+   - **Plan:** Free or paid plan
+4. Add environment variable:
+   - `AUTH_TOKEN`: Your secret token for API authentication
+5. Click "Create Web Service"
 
-For production deployment:
-```bash
-vercel --prod
-```
+#### Option B: Using render.yaml (Infrastructure as Code)
+1. Push the `render.yaml` file to your repository
+2. In Render Dashboard, select "New +" → "Blueprint"
+3. Connect your repository
+4. Render will automatically detect and use the `render.yaml` configuration
+5. Add the `AUTH_TOKEN` environment variable in the Render dashboard
+
+### 3. Configure Environment Variables
+In your Render service settings, add:
+- `AUTH_TOKEN`: Your secret token for API authentication
 
 ## API Endpoints
 
-Once deployed, your API will be available at `https://your-project.vercel.app`:
+Once deployed, your API will be available at `https://your-service-name.onrender.com`:
 
 ### GET /
 Server information and available endpoints
@@ -49,27 +56,26 @@ Trigger API scraping to generate new data
 
 ## Important Notes
 
-⚠️ **Dart Runtime Limitation**: Vercel serverless functions don't include Dart runtime by default. The `/scrape` endpoint is provided but may not work in Vercel's environment. 
+### Dart Runtime Support
+Unlike serverless platforms, Render provides a persistent runtime environment where you can install and run Dart. The `/scrape` endpoint should work properly on Render.
 
-### Workarounds:
+To install Dart on Render, you can add a build script in your `package.json`:
 
-1. **Run scraper locally and commit exports:**
-   ```bash
-   dart run lib/main.dart
-   git add export/
-   git commit -m "Update API data"
-   git push
-   vercel --prod
-   ```
+```json
+{
+  "scripts": {
+    "render-build": "apt-get update && apt-get install -y dart"
+  }
+}
+```
 
-2. **Use GitHub Actions to run scraper:**
-   - Set up a GitHub Action to run the Dart scraper on schedule
-   - Commit the generated JSON to the repository
-   - Vercel will auto-deploy on push
+### Automatic Deployments
+Render automatically deploys your service when you push to your connected GitHub branch.
 
-3. **Use a different service for scraping:**
-   - Deploy scraper to a service that supports Dart (Cloud Run, Railway, etc.)
-   - Keep Vercel deployment for serving the JSON API
+### Free Tier Limitations
+- Services on the free tier spin down after 15 minutes of inactivity
+- First request after spin down may take 30+ seconds
+- Consider upgrading to a paid plan for production use
 
 ## Local Testing
 
@@ -77,23 +83,32 @@ Trigger API scraping to generate new data
 # Install dependencies
 npm install
 
-# Test locally with Vercel CLI
-vercel dev
+# Run locally
+npm start
+
+# Server will be available at http://localhost:3000
 ```
 
 ## Environment Variables Required
 
 - `AUTH_TOKEN`: Secret token for API authentication
+- `PORT`: Automatically set by Render (defaults to 10000)
 
 ## Usage Examples
 
 ```bash
 # Get APIs
-curl -H "Authorization: Bearer YOUR_TOKEN" https://your-project.vercel.app/APIs.json
+curl -H "Authorization: Bearer YOUR_TOKEN" https://your-service-name.onrender.com/APIs.json
 
 # Or with query parameter
-curl "https://your-project.vercel.app/APIs.json?token=YOUR_TOKEN"
+curl "https://your-service-name.onrender.com/APIs.json?token=YOUR_TOKEN"
 
-# Trigger scraping (may not work in Vercel)
-curl -X POST -H "Authorization: Bearer YOUR_TOKEN" https://your-project.vercel.app/scrape
+# Trigger scraping
+curl -X POST -H "Authorization: Bearer YOUR_TOKEN" https://your-service-name.onrender.com/scrape
 ```
+
+## Monitoring and Logs
+
+- View real-time logs in the Render Dashboard
+- Monitor service health at `/health` endpoint
+- Set up alerts for service downtime in Render settings

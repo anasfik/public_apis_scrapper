@@ -9,7 +9,7 @@ You are integrating a powerful search and filtering system for a Public APIs dis
 
 **URL:** `GET /search`  
 **Authentication:** Required (Bearer token in `Authorization` header OR `token` query parameter)  
-**Base URL:** `https://public-apis-scrapper-xxxxx.vercel.app`
+**Base URL:** `https://your-service-name.onrender.com`
 
 ---
 

@@ -79,10 +79,12 @@ function getApisStats() {
 
   const stats = {
     total: 0,
-    categorized: 0,
+    scraped: 0,
     uncategorized: 0,
     categories: 0,
+    manual: 0,
     withManual: 0,
+    unique: 0,
   };
 
   if (latestDir) {
@@ -94,11 +96,14 @@ function getApisStats() {
     );
     const categoriesPath = path.join(exportDir, latestDir, "categories.json");
 
+    // Count ALL scraped APIs (same logic as /api/apis endpoint)
+    // This counts duplicates if an API appears in multiple categories
     if (fs.existsSync(categorizedPath)) {
       const categorized = JSON.parse(fs.readFileSync(categorizedPath, "utf8"));
-      categorized.forEach((cat) => {
-        if (cat.apis) stats.categorized += cat.apis.length;
-      });
+      stats.scraped = categorized.reduce(
+        (acc, cat) => acc + (Array.isArray(cat.apis) ? cat.apis.length : 0),
+        0
+      );
     }
 
     if (fs.existsSync(uncategorizedPath)) {
@@ -115,7 +120,8 @@ function getApisStats() {
       stats.categories = Array.isArray(categories) ? categories.length : 0;
     }
 
-    stats.total = stats.categorized + stats.uncategorized;
+    // Total is ONLY scraped APIs (don't include uncategorized as it's a duplicate of APIs in categorized)
+    stats.total = stats.scraped;
 
     // Add manual APIs count
     const manualPath = path.join(__dirname, "..", "data", "manual-apis.json");
@@ -123,7 +129,12 @@ function getApisStats() {
       const manual = JSON.parse(fs.readFileSync(manualPath, "utf8"));
       stats.manual = Array.isArray(manual) ? manual.length : 0;
       stats.withManual = stats.total + stats.manual;
+    } else {
+      stats.withManual = stats.total;
     }
+
+    // For backward compatibility
+    stats.unique = stats.withManual;
   }
 
   return stats;

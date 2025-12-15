@@ -19,7 +19,7 @@ const deleteAccountHandler = require("./api/delete-account");
 const privacyHandler = require("./api/privacy");
 const categoriesHandler = require("./api/categories");
 const statsHandler = require("./api/stats");
-const statsHandler = require("./api/stats");
+const fileViewerHandler = require("./api/file-viewer");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -71,6 +71,7 @@ app.get("/admin/api-keys", adminHandler);
 app.post("/admin/api-keys", adminHandler);
 app.put("/admin/api-keys", adminHandler);
 app.delete("/admin/api-keys", adminHandler);
+app.get("/admin/files/read", fileViewerHandler);
 app.get("/search", searchHandler);
 app.get("/recommend", recommendHandler);
 app.post("/submit", submitHandler);

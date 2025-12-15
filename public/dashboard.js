@@ -459,7 +459,7 @@ function renderComprehensiveStats(statsData) {
   statsContainer.innerHTML = html;
 }
 
-function renderFileTree(tree, indent = 0) {
+function renderFileTree(tree, indent = 0, folderPath = "") {
   if (!tree) return '<div style="color: rgba(255,255,255,0.5);">—</div>';
 
   const indentStyle = `margin-left: ${indent * 12}px`;
@@ -467,16 +467,25 @@ function renderFileTree(tree, indent = 0) {
 
   if (tree.children && tree.children.length > 0) {
     tree.children.slice(0, 20).forEach((child) => {
+      const currentPath = folderPath
+        ? `${folderPath}/${child.name}`
+        : child.name;
       if (child.type === "file") {
-        html += `<div style="${indentStyle}; color: rgba(255,255,255,0.7); margin: 4px 0;">
-          📄 ${child.name} <span style="color: rgba(255,255,255,0.4);">(${child.sizeFormatted})</span>
+        html += `<div style="${indentStyle}; color: rgba(255,255,255,0.7); margin: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <span>📄 ${child.name} <span style="color: rgba(255,255,255,0.4);">(${
+          child.sizeFormatted
+        })</span></span>
+          <button class="btn ghost" style="padding: 4px 12px; font-size: 12px;" onclick="window.openFileViewer('${currentPath.replace(
+            /'/g,
+            "\\'"
+          )}')">View</button>
         </div>`;
       } else {
         html += `<div style="${indentStyle}; color: rgba(255,255,255,0.8); margin: 6px 0; font-weight: 500;">
           📂 ${child.name}
         </div>`;
         if (child.children && child.children.length > 0) {
-          html += renderFileTree(child, indent + 1);
+          html += renderFileTree(child, indent + 1, currentPath);
         }
       }
     });
@@ -1106,6 +1115,15 @@ async function fetchCategories() {
       throw new Error(data.error || "Failed to fetch categories");
 
     state.categories = data.data || [];
+
+    // Update category count display
+    const countEl = document.getElementById("category-count");
+    if (countEl) {
+      countEl.textContent = `${state.categories.length} categor${
+        state.categories.length === 1 ? "y" : "ies"
+      }`;
+    }
+
     renderCategories();
   } catch (err) {
     console.error("Failed to fetch categories:", err);
@@ -1363,6 +1381,158 @@ async function deleteApiKey(id) {
 
 // Expose deleteApiKey globally for onclick handlers
 window.deleteApiKey = deleteApiKey;
+
+// FILE VIEWER FUNCTIONS
+function openFileViewer(filePath) {
+  const modal = document.getElementById("file-viewer-modal");
+  const titleEl = document.getElementById("file-viewer-title");
+  const pathEl = document.getElementById("file-viewer-path");
+  const contentEl = document.getElementById("file-viewer-content");
+
+  if (!modal) return;
+
+  // Show loading state
+  titleEl.textContent = "File Viewer";
+  pathEl.textContent = filePath;
+  contentEl.innerHTML =
+    '<p style="color: rgba(255,255,255,0.5);">Loading...</p>';
+  modal.style.display = "flex";
+
+  // Fetch file content
+  fetchFileContent(filePath);
+}
+
+async function fetchFileContent(filePath) {
+  try {
+    const res = await authFetch(
+      `/admin/files/read?path=${encodeURIComponent(filePath)}`
+    );
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || "Failed to load file");
+    }
+
+    const contentEl = document.getElementById("file-viewer-content");
+    const pathEl = document.getElementById("file-viewer-path");
+
+    // Update path with file info
+    pathEl.textContent = `${filePath} • ${formatFileSize(
+      data.size
+    )} • Modified: ${new Date(data.mtime).toLocaleString()}`;
+
+    // Determine file type and apply syntax highlighting
+    const fileExt = filePath.split(".").pop().toLowerCase();
+    let highlightedContent = data.content;
+
+    if (fileExt === "json") {
+      // Pretty-print JSON
+      try {
+        const parsed = JSON.parse(data.content);
+        highlightedContent = JSON.stringify(parsed, null, 2);
+        contentEl.style.backgroundColor = "rgba(0,0,0,0.3)";
+      } catch (e) {
+        // If not valid JSON, just display as-is
+      }
+    }
+
+    // Create highlighted code block
+    const codeBlock = document.createElement("pre");
+    codeBlock.style.margin = "0";
+    codeBlock.style.whiteSpace = "pre-wrap";
+    codeBlock.style.wordWrap = "break-word";
+    codeBlock.style.color = "#e5e7eb";
+
+    // Simple syntax highlighting for JSON
+    if (fileExt === "json") {
+      codeBlock.innerHTML = highlightJson(highlightedContent);
+    } else {
+      codeBlock.textContent = highlightedContent;
+    }
+
+    contentEl.innerHTML = "";
+    contentEl.appendChild(codeBlock);
+  } catch (err) {
+    console.error("Failed to fetch file:", err);
+    const contentEl = document.getElementById("file-viewer-content");
+    contentEl.innerHTML = `<p style="color: #ef4444;">Error loading file: ${err.message}</p>`;
+  }
+}
+
+function highlightJson(jsonString) {
+  // Simple JSON syntax highlighting
+  return jsonString
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(
+      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      function (match) {
+        let cls = "number";
+        if (/^"/.test(match)) {
+          if (/:$/.test(match)) {
+            cls = "key";
+          } else {
+            cls = "string";
+          }
+        } else if (/true|false/.test(match)) {
+          cls = "boolean";
+        } else if (/null/.test(match)) {
+          cls = "null";
+        }
+        return `<span style="color: ${getColorForJsonType(
+          cls
+        )}">${match}</span>`;
+      }
+    );
+}
+
+function getColorForJsonType(type) {
+  const colors = {
+    key: "#8dd6f5", // Blue for keys
+    string: "#a4d066", // Green for strings
+    number: "#d4a574", // Orange for numbers
+    boolean: "#f17d7d", // Red for booleans
+    null: "#9ca3af", // Gray for null
+  };
+  return colors[type] || "#e5e7eb";
+}
+
+function formatFileSize(bytes) {
+  if (bytes === 0) return "0 Bytes";
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
+}
+
+function closeFileViewer() {
+  const modal = document.getElementById("file-viewer-modal");
+  if (modal) {
+    modal.style.display = "none";
+  }
+}
+
+// Wire up file viewer modal close button
+document.addEventListener("DOMContentLoaded", () => {
+  const closeBtn = document.getElementById("file-viewer-close");
+  if (closeBtn) {
+    closeBtn.addEventListener("click", closeFileViewer);
+  }
+
+  // Close modal when clicking outside
+  const modal = document.getElementById("file-viewer-modal");
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        closeFileViewer();
+      }
+    });
+  }
+});
+
+// Expose file viewer functions globally
+window.openFileViewer = openFileViewer;
 
 // PAGE NAVIGATION SETUP
 function setupPageNavigation() {

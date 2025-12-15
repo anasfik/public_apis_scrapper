@@ -5,7 +5,6 @@ const healthHandler = require("./health");
 const scrapeHandler = require("./scrape");
 const apisHandler = require("./apis");
 const searchHandler = require("./search");
-const recommendHandler = require("./recommend");
 const submitHandler = require("./submit");
 const adminHandler = require("./admin-handler");
 const deleteAccountHandler = require("./delete-account");
@@ -51,10 +50,11 @@ module.exports = async (req, res) => {
     "/dashboard.css",
     "/dashboard.js",
   ];
-  if (staticPaths.some((p) => pathname.startsWith(p))) {
-    const fileName = pathname.endsWith("/")
-      ? pathname + "index.html"
-      : pathname;
+  if (staticPaths.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+    let fileName = pathname;
+    if (pathname === "/dashboard") {
+      fileName = "/dashboard.html";
+    }
     const filePath = path.join(process.cwd(), "public", fileName);
     try {
       if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
@@ -81,7 +81,6 @@ module.exports = async (req, res) => {
   if (pathname === "/scrape") return scrapeHandler(req, res);
   if (pathname === "/APIs.json") return apisHandler(req, res);
   if (pathname === "/search") return searchHandler(req, res);
-  if (pathname === "/recommend") return recommendHandler(req, res);
   if (pathname === "/submit" || pathname === "/submit/stats")
     return submitHandler(req, res);
   if (pathname === "/delete-account") return deleteAccountHandler(req, res);

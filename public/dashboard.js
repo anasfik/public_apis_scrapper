@@ -142,11 +142,11 @@ function init() {
   wireEvents();
   fetchStats();
   fetchHealth();
+  fetchCategories();
   if (state.apiKey) {
     fetchSubmissions();
     fetchCatalog();
     fetchApiKeys();
-    fetchCategories();
   }
 }
 
@@ -914,14 +914,19 @@ async function deleteManualApi(id) {
 async function fetchCategories() {
   try {
     const res = await fetch("/categories");
+    if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to fetch categories`);
+    
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Failed to fetch categories");
+    if (!data.success) throw new Error(data.error || "Failed to fetch categories");
 
     state.categories = data.data || [];
     renderCategories();
   } catch (err) {
     console.error("Failed to fetch categories:", err);
-    showToast("Failed to load categories", "error");
+    const grid = document.getElementById("categories-grid");
+    if (grid) {
+      grid.innerHTML = '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">Failed to load categories</div>';
+    }
   }
 }
 
@@ -930,14 +935,16 @@ function renderCategories() {
   if (!grid) return;
 
   if (!state.categories || !state.categories.length) {
-    grid.innerHTML = '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">No categories found</div>';
+    grid.innerHTML =
+      '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">No categories found</div>';
     return;
   }
 
   // Get search and filter values
   const searchQuery =
     document.getElementById("category-search-input")?.value.toLowerCase() || "";
-  const sortBy = document.getElementById("category-sort-select")?.value || "count";
+  const sortBy =
+    document.getElementById("category-sort-select")?.value || "count";
 
   // Filter categories by search
   let filtered = state.categories.filter((cat) =>
@@ -1041,7 +1048,8 @@ function renderCategories() {
 
   // Show message if no results
   if (filtered.length === 0) {
-    grid.innerHTML = '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">No categories match your search</div>';
+    grid.innerHTML =
+      '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">No categories match your search</div>';
   }
 }
 

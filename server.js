@@ -17,6 +17,7 @@ const submitHandler = require("./api/submit");
 const adminHandler = require("./api/admin-handler");
 const deleteAccountHandler = require("./api/delete-account");
 const privacyHandler = require("./api/privacy");
+const categoriesHandler = require("./api/categories");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -53,6 +54,7 @@ app.get("/health", healthHandler);
 app.post("/scrape", scrapeHandler);
 app.get("/scrape", scrapeHandler);
 app.get("/APIs.json", apisHandler);
+app.get("/categories", categoriesHandler);
 // Admin routes - all handled by admin-handler
 app.get("/admin/apis", adminHandler);
 app.post("/admin/apis", adminHandler);

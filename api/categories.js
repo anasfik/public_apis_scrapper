@@ -34,9 +34,13 @@ module.exports = (req, res) => {
       const entries = fs.readdirSync(exportDir);
       for (const entry of entries) {
         // Match timestamp format: 2025-12-15T08-42-40.339Z
-        const match = entry.match(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/);
+        const match = entry.match(
+          /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/
+        );
         if (match) {
-          const time = new Date(entry.replace(/-/g, ":").replace(/T/, " ")).getTime();
+          // Parse timestamp: 2025-12-15T08-42-40.339Z -> 2025-12-15T08:42:40.339Z
+          const dateStr = entry.replace(/T(\d{2})-(\d{2})-(\d{2})/, "T$1:$2:$3");
+          const time = new Date(dateStr).getTime();
           if (time > latestTime) {
             latestTime = time;
             latestDir = entry;
@@ -67,7 +71,9 @@ module.exports = (req, res) => {
 
     // Read categories list
     const categoriesData = JSON.parse(fs.readFileSync(categoriesPath, "utf8"));
-    const categorizedData = JSON.parse(fs.readFileSync(categorizedPath, "utf8"));
+    const categorizedData = JSON.parse(
+      fs.readFileSync(categorizedPath, "utf8")
+    );
 
     // Count APIs in each category
     const categoryCount = {};

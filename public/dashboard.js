@@ -200,8 +200,15 @@ function wireEvents() {
   els.apiForm?.addEventListener("submit", submitApiForm);
 
   // Categories event listeners
-  document.getElementById("category-refresh")?.addEventListener("click", fetchCategories);
-  document.getElementById("category-search-input")?.addEventListener("input", renderCategories);
+  document
+    .getElementById("category-refresh")
+    ?.addEventListener("click", fetchCategories);
+  document
+    .getElementById("category-search-input")
+    ?.addEventListener("input", renderCategories);
+  document
+    .getElementById("category-sort-select")
+    ?.addEventListener("change", renderCategories);
 
   // API Key Management event listeners
   els.createKeyBtn?.addEventListener("click", openKeyModal);
@@ -733,8 +740,10 @@ function renderCatalog() {
           </div>
         </div>
         <div class="muted">${api.category || "—"}</div>
-        <div><span class="badge ${isManual ? "pending" : "approved"}">${
-        api.source || "unknown"
+        <div><span class="badge ${
+          isManual ? "pending" : "approved"
+        }" title="Source: ${isManual ? "manually added" : "scraped"}">${
+        api.category || "—"
       }</span>${statusBadge}</div>
         <div class="muted"><a href="${
           api.link || "#"
@@ -903,78 +912,137 @@ async function deleteManualApi(id) {
 // ===== CATEGORIES MANAGEMENT =====
 
 async function fetchCategories() {
-  if (!state.apiKey) return;
   try {
-    const res = await authFetch("/APIs.json");
-    const data = await res.json().catch(() => ({}));
+    const res = await fetch("/categories");
+    const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to fetch categories");
-    
-    // Extract unique categories from all APIs
-    const allApis = data.data || [];
-    const categories = {};
-    
-    if (Array.isArray(allApis)) {
-      // If data is array of categories (categorized.json format)
-      allApis.forEach((cat) => {
-        if (cat.title && Array.isArray(cat.apis)) {
-          categories[cat.title] = cat.apis.length;
-        }
-      });
-    } else {
-      // If data is flat array of APIs
-      allApis.forEach((api) => {
-        const cat = api.category || "Uncategorized";
-        categories[cat] = (categories[cat] || 0) + 1;
-      });
-    }
-    
-    state.categories = Object.entries(categories)
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-    
+
+    state.categories = data.data || [];
     renderCategories();
   } catch (err) {
     console.error("Failed to fetch categories:", err);
+    showToast("Failed to load categories", "error");
   }
 }
 
 function renderCategories() {
   const grid = document.getElementById("categories-grid");
   if (!grid) return;
-  
+
   if (!state.categories || !state.categories.length) {
-    grid.innerHTML = '<div class="empty">No categories found</div>';
+    grid.innerHTML = '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">No categories found</div>';
     return;
   }
-  
-  const searchQuery = document.getElementById("category-search-input")?.value.toLowerCase() || "";
-  const filtered = state.categories.filter(cat =>
+
+  // Get search and filter values
+  const searchQuery =
+    document.getElementById("category-search-input")?.value.toLowerCase() || "";
+  const sortBy = document.getElementById("category-sort-select")?.value || "count";
+
+  // Filter categories by search
+  let filtered = state.categories.filter((cat) =>
     cat.name.toLowerCase().includes(searchQuery)
   );
-  
-  grid.innerHTML = filtered.map(cat => `
-    <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(168, 85, 247, 0.3)); border: 1px solid rgba(99, 102, 241, 0.3); padding: 20px; border-radius: 12px; cursor: pointer; transition: all 0.2s;" onclick="filterByCategoryClick('${cat.name}')" onmouseover="this.style.transform='translateY(-2px); this.style.borderColor='rgba(99, 102, 241, 0.8)'" onmouseout="this.style.transform='none'; this.style.borderColor='rgba(99, 102, 241, 0.3)'">
-      <div style="font-size: 1.1rem; font-weight: 600; color: rgba(255,255,255,0.95); margin-bottom: 8px;">${cat.name}</div>
-      <div style="font-size: 2rem; font-weight: bold; color: rgba(99, 102, 241, 1);">${cat.count}</div>
-      <div style="font-size: 0.75rem; color: rgba(255,255,255,0.6); margin-top: 8px;">API${cat.count !== 1 ? 's' : ''}</div>
-    </div>
-  `).join("");
-}
 
-function filterByCategoryClick(categoryName) {
-  // Switch to catalog page and filter by category
-  document.querySelectorAll('[data-page]').forEach(el => {
-    el.classList.remove('active');
-  });
-  document.querySelector('[data-page="catalog"]').classList.add('active');
-  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
-  document.getElementById('page-catalog').style.display = 'block';
-  
-  // Set the category filter
-  if (els.apiSourceFilter) els.apiSourceFilter.value = 'all';
-  // Filter by searching category
-  state.catalogFiltered = state.catalog.filter(api => api.category === categoryName);
-  renderCatalog();
+  // Sort categories
+  if (sortBy === "name") {
+    filtered.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sortBy === "count") {
+    filtered.sort((a, b) => b.count - a.count);
+  }
+
+  // Color palette for cards
+  const colors = [
+    {
+      bg: "rgba(59, 130, 246, 0.15)",
+      border: "rgba(59, 130, 246, 0.5)",
+      accent: "rgb(59, 130, 246)",
+    },
+    {
+      bg: "rgba(139, 92, 246, 0.15)",
+      border: "rgba(139, 92, 246, 0.5)",
+      accent: "rgb(139, 92, 246)",
+    },
+    {
+      bg: "rgba(236, 72, 153, 0.15)",
+      border: "rgba(236, 72, 153, 0.5)",
+      accent: "rgb(236, 72, 153)",
+    },
+    {
+      bg: "rgba(34, 197, 94, 0.15)",
+      border: "rgba(34, 197, 94, 0.5)",
+      accent: "rgb(34, 197, 94)",
+    },
+    {
+      bg: "rgba(249, 115, 22, 0.15)",
+      border: "rgba(249, 115, 22, 0.5)",
+      accent: "rgb(249, 115, 22)",
+    },
+    {
+      bg: "rgba(14, 165, 233, 0.15)",
+      border: "rgba(14, 165, 233, 0.5)",
+      accent: "rgb(14, 165, 233)",
+    },
+    {
+      bg: "rgba(168, 85, 247, 0.15)",
+      border: "rgba(168, 85, 247, 0.5)",
+      accent: "rgb(168, 85, 247)",
+    },
+    {
+      bg: "rgba(236, 72, 153, 0.15)",
+      border: "rgba(236, 72, 153, 0.5)",
+      accent: "rgb(236, 72, 153)",
+    },
+  ];
+
+  grid.innerHTML = filtered
+    .map((cat, idx) => {
+      const color = colors[idx % colors.length];
+      return `
+    <div class="category-card" style="
+      background: linear-gradient(135deg, ${color.bg}, ${color.bg});
+      border: 2px solid ${color.border};
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 160px;
+    " 
+    onmouseover="this.style.transform='translateY(-4px)'; this.style.borderColor='${
+      color.accent
+    }'; this.style.boxShadow='0 8px 24px ${color.accent}40';" 
+    onmouseout="this.style.transform='none'; this.style.borderColor='${
+      color.border
+    }'; this.style.boxShadow='none';">
+      <div style="flex: 1;">
+        <div style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: ${
+          color.accent
+        }; margin-bottom: 8px; opacity: 0.9;">Category</div>
+        <div style="font-size: 1.2rem; font-weight: 700; color: rgba(255,255,255,0.98); word-break: break-word; line-height: 1.3;">${
+          cat.name
+        }</div>
+      </div>
+      <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid ${
+        color.border
+      };">
+        <div style="font-size: 1.8rem; font-weight: 800; color: ${
+          color.accent
+        }; line-height: 1;">${cat.count}</div>
+        <div style="font-size: 0.75rem; color: rgba(255,255,255,0.6); margin-top: 4px; font-weight: 500;">API${
+          cat.count !== 1 ? "s" : ""
+        }</div>
+      </div>
+    </div>
+  `;
+    })
+    .join("");
+
+  // Show message if no results
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="empty" style="grid-column: 1/-1; text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">No categories match your search</div>';
+  }
 }
 
 // ===== API KEY MANAGEMENT =====

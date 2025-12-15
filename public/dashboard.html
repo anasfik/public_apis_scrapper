@@ -398,14 +398,19 @@
                 <label>Search Categories</label>
                 <input type="text" id="category-search-input" placeholder="Search categories..." />
               </div>
+              <div class="control">
+                <label>Sort By</label>
+                <select id="category-sort-select">
+                  <option value="count">API Count (High to Low)</option>
+                  <option value="name">Category Name (A to Z)</option>
+                </select>
+              </div>
               <div class="control actions">
                 <button class="btn ghost" id="category-refresh">Refresh</button>
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; padding: 20px 0;">
-              <div id="categories-grid"></div>
-            </div>
+            <div id="categories-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 20px 0;"></div>
           </section>
         </div>
 

@@ -998,3 +998,47 @@ body.dashboard-body {
   grid-column: 1 / -1;
 }
 
+/* ===== CATEGORIES GRID ===== */
+
+#categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  padding: 0;
+  margin: 0;
+}
+
+.category-card {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.category-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.1), transparent);
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  #categories-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }
+  
+  .category-card {
+    padding: 20px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  #categories-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

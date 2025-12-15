@@ -11,6 +11,7 @@ const deleteAccountHandler = require("./delete-account");
 const privacyHandler = require("./privacy");
 const indexHandler = require("./index");
 const metadataHandler = require("./metadata");
+const categoriesHandler = require("./categories");
 
 module.exports = async (req, res) => {
   const pathname = req.url.split("?")[0];
@@ -80,6 +81,7 @@ module.exports = async (req, res) => {
   // Route to appropriate handler
   if (pathname === "/health") return healthHandler(req, res);
   if (pathname === "/metadata") return metadataHandler(req, res);
+  if (pathname === "/categories") return categoriesHandler(req, res);
   if (pathname === "/scrape") return scrapeHandler(req, res);
   if (pathname === "/APIs.json") return apisHandler(req, res);
   if (pathname === "/search") return searchHandler(req, res);

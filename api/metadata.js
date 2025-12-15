@@ -4,7 +4,7 @@ const http = require("http");
 /**
  * Server-side metadata proxy endpoint
  * Fetches favicon and page title from API URLs server-side to bypass CORS
- * 
+ *
  * Request: GET /metadata?url=https://example.com
  * Response: { favicon: "...", title: "...", status: 200 }
  */

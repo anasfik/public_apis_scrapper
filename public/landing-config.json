@@ -244,38 +244,6 @@
         {
           "text": "Explore APIs",
           "url": "#features"
-        },
-        {
-          "text": "Browse Categories",
-          "url": "#"
-        }
-      ],
-      "Developer": [
-        {
-          "text": "API Documentation",
-          "url": "/api/docs"
-        },
-        {
-          "text": "Status Page",
-          "url": "/status"
-        },
-        {
-          "text": "GitHub",
-          "url": "https://github.com/gwhyyy/public-apis-scrapper"
-        }
-      ],
-      "Legal": [
-        {
-          "text": "Privacy Policy",
-          "url": "/privacy"
-        },
-        {
-          "text": "Terms of Service",
-          "url": "/terms"
-        },
-        {
-          "text": "License",
-          "url": "https://github.com/gwhyyy/public-apis-scrapper/blob/main/LICENSE"
         }
       ]
     },
@@ -284,16 +252,6 @@
         "title": "GitHub",
         "url": "https://github.com/gwhyyy/public-apis-scrapper",
         "icon": "logo-github"
-      },
-      {
-        "title": "Twitter",
-        "url": "https://twitter.com",
-        "icon": "logo-twitter"
-      },
-      {
-        "title": "LinkedIn",
-        "url": "https://linkedin.com",
-        "icon": "logo-linkedin"
       },
       {
         "title": "Email",

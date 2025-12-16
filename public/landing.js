@@ -301,7 +301,7 @@ function applyFooter() {
     <div class="footer-content">
       <div class="footer-section">
         <div class="footer-logo">
-          <ion-icon name="layers-outline"></ion-icon>
+          ${CONFIG.footer.brand.logo ? `<img src="${CONFIG.footer.brand.logo}" alt="${CONFIG.footer.brand.name}" style="width: 50px; height: 50px; border-radius: 8px; object-fit: contain;">` : '<ion-icon name="layers-outline"></ion-icon>'}
           <div>
             <h4>${CONFIG.footer.brand.name}</h4>
             <p>${CONFIG.footer.brand.tagline}</p>

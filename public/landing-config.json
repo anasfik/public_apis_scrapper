@@ -236,7 +236,8 @@
   "footer": {
     "brand": {
       "name": "Public APIs",
-      "tagline": "Your gateway to 1400+ free public APIs"
+      "tagline": "Your gateway to 1400+ free public APIs",
+      "logo": "logo.png"
     },
     "links": {
       "Quick Links": [

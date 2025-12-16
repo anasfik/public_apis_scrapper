@@ -35,7 +35,7 @@
       "icon": "list-outline"
     },
     {
-      "number": 100000,
+      "number": 10000,
       "label": "Happy Users",
       "icon": "people-outline"
     }
@@ -246,10 +246,6 @@
           "url": "#features"
         },
         {
-          "text": "Submit API",
-          "url": "https://publicapis.io/api/submit"
-        },
-        {
           "text": "Browse Categories",
           "url": "#"
         }
@@ -301,14 +297,14 @@
       },
       {
         "title": "Email",
-        "url": "mailto:contact@publicapis.io",
+        "url": "mailto:contact@gwhyyy.com",
         "icon": "mail-outline"
       }
     ],
     "copyright": "© 2024 Public APIs. All rights reserved.",
     "contact": {
-      "email": "contact@publicapis.io",
-      "website": "https://publicapis.io"
+      "email": "contact@gwhyyy.com",
+      "website": "https://publicapis.gwhyyy.com"
     }
   },
   "colors": {

@@ -575,61 +575,76 @@
       </div>
       <form id="api-form">
         <input type="hidden" id="api-id" />
-        <div class="form-grid">
-          <label class="field">
-            <span>API Name</span>
-            <input type="text" id="api-name" placeholder="API name" required />
-          </label>
-          <label class="field">
-            <span>Category</span>
-            <input type="text" id="api-category" placeholder="Category" required />
-          </label>
-          <label class="field">
-            <span>Link</span>
-            <input type="url" id="api-link" placeholder="https://..." required />
-          </label>
-          <label class="field">
-            <span>Documentation</span>
-            <input type="url" id="api-docs" placeholder="https://..." />
-          </label>
-          <label class="field">
-            <span>Authentication</span>
-            <input type="text" id="api-auth" placeholder="OAuth, apiKey, None..." />
-          </label>
-          <label class="field">
-            <span>HTTPS</span>
-            <select id="api-https">
-              <option value="true">Yes</option>
-              <option value="false">No</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>CORS</span>
-            <input type="text" id="api-cors" placeholder="Yes / No / Unknown" />
-          </label>
-          <label class="field">
-            <span>API Type</span>
-            <select id="api-type">
-              <option value="REST">REST</option>
-              <option value="GraphQL">GraphQL</option>
-              <option value="SOAP">SOAP</option>
-              <option value="RPC">RPC</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Pricing</span>
-            <input type="text" id="api-pricing" placeholder="Free / Freemium / Paid..." />
-          </label>
-          <label class="field">
-            <span>Rate Limit</span>
-            <input type="text" id="api-rate" placeholder="Requests per hour..." />
-          </label>
-          <label class="field full">
-            <span>Description</span>
-            <textarea id="api-description" placeholder="API description" rows="3"></textarea>
-          </label>
+        <div class="api-modal-modes">
+          <button type="button" class="pill" id="api-mode-form" aria-pressed="true">Form mode</button>
+          <button type="button" class="pill ghost" id="api-mode-json" aria-pressed="false">Paste JSON</button>
+          <span class="muted" id="api-mode-hint">Fill fields or switch to paste-ready JSON.</span>
         </div>
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <div class="api-modal-formwrap">
+          <div class="form-grid" id="api-form-grid">
+            <div class="form-group">
+              <label for="api-name">API Name <span class="req">*</span></label>
+              <input type="text" id="api-name" placeholder="API name" required autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="api-category">Category <span class="req">*</span></label>
+              <input type="text" id="api-category" placeholder="Category" required autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="api-link">Link <span class="req">*</span></label>
+              <input type="url" id="api-link" placeholder="https://..." required autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="api-docs">Documentation</label>
+              <input type="url" id="api-docs" placeholder="https://..." autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="api-auth">Authentication</label>
+              <input type="text" id="api-auth" placeholder="OAuth, apiKey, None..." autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="api-https">HTTPS</label>
+              <select id="api-https">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="api-cors">CORS</label>
+              <input type="text" id="api-cors" placeholder="Yes / No / Unknown" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="api-type">API Type</label>
+              <select id="api-type">
+                <option value="REST">REST</option>
+                <option value="GraphQL">GraphQL</option>
+                <option value="SOAP">SOAP</option>
+                <option value="RPC">RPC</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="api-pricing">Pricing</label>
+              <input type="text" id="api-pricing" placeholder="Free / Freemium / Paid..." autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="api-rate">Rate Limit</label>
+              <input type="text" id="api-rate" placeholder="Requests per hour..." autocomplete="off" />
+            </div>
+            <div class="form-group full">
+              <label for="api-description">Description <span class="req">*</span></label>
+              <textarea id="api-description" placeholder="API description" rows="3"></textarea>
+            </div>
+          </div>
+          <div class="form-group full" id="api-json-block" style="display: none; margin-top: 6px;">
+            <label for="api-json">Paste API JSON</label>
+            <textarea id="api-json" placeholder='{"name":"My API","category":"Tools","link":"https://...","description":"..."}' rows="8" style="font-family: var(--mono);"></textarea>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap;">
+              <div class="pill ghost" id="api-json-status">Awaiting input</div>
+              <small class="muted">Required: name, category, link, description. Optional: documentation, auth, https, cors, apiType, pricing, rateLimit.</small>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions api-modal-actions">
           <button type="submit" class="btn primary">Save API</button>
           <button type="button" class="btn ghost" id="api-cancel">Cancel</button>
         </div>

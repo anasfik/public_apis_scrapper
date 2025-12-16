@@ -274,7 +274,36 @@ module.exports = async (req, res) => {
   try {
     const allApis = mergeAllApis();
 
-    if (!allApis.length) {
+    // Deduplicate by link (manual preferred over scraped)
+    const deduped = [];
+    const seen = new Map();
+    for (const item of allApis) {
+      const key = (item.link || "").toLowerCase();
+      if (!key) continue;
+      if (!seen.has(key)) {
+        seen.set(key, item);
+      } else {
+        // Prefer manual over scraped
+        if (item.source === "manual") {
+          seen.set(key, item);
+        }
+      }
+    }
+    // If link is missing, fallback to name+category
+    for (const item of allApis) {
+      if (item.link) continue;
+      const key = (item.name + "::" + item.category).toLowerCase();
+      if (!seen.has(key)) {
+        seen.set(key, item);
+      } else {
+        if (item.source === "manual") {
+          seen.set(key, item);
+        }
+      }
+    }
+    const dedupedApis = Array.from(seen.values());
+
+    if (!dedupedApis.length) {
       return res.status(404).json({
         error: "No API data found",
         message: "Please run the scraper first to generate API data",
@@ -302,7 +331,7 @@ module.exports = async (req, res) => {
     );
 
     // Apply search
-    let results = query ? searchApis(allApis, query) : [...allApis];
+    let results = query ? searchApis(dedupedApis, query) : [...dedupedApis];
 
     // Apply filters
     if (Object.keys(filters).length > 0) {

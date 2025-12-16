@@ -897,7 +897,35 @@ async function fetchCatalog() {
 function applyCatalogFilters() {
   const source = els.apiSourceFilter.value;
   const query = els.apiSearchInput.value.trim().toLowerCase();
-  state.catalogFiltered = state.catalog.filter((item) => {
+  // Deduplicate by link (manual preferred over scraped)
+  const deduped = [];
+  const seen = new Map();
+  for (const item of state.catalog) {
+    const key = (item.link || "").toLowerCase();
+    if (!key) continue;
+    if (!seen.has(key)) {
+      seen.set(key, item);
+    } else {
+      // Prefer manual over scraped
+      if (item.source === "manual") {
+        seen.set(key, item);
+      }
+    }
+  }
+  // If link is missing, fallback to name+category
+  for (const item of state.catalog) {
+    if (item.link) continue;
+    const key = (item.name + "::" + item.category).toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, item);
+    } else {
+      if (item.source === "manual") {
+        seen.set(key, item);
+      }
+    }
+  }
+  const dedupedArr = Array.from(seen.values());
+  state.catalogFiltered = dedupedArr.filter((item) => {
     if (source !== "all" && item.source !== source) return false;
     if (!query) return true;
     const hay = [

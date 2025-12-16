@@ -1,13 +1,13 @@
 {
   "site": {
     "name": "Public APIs",
-    "tagline": "Your Gateway to 1400+ Free APIs",
-    "url": "https://publicapis.io"
+    "tagline": "The Developer's Treasure Map to 1500+ Free APIs",
+    "url": "https://publicapis.gwhyyy.com"
   },
   "hero": {
-    "badge": "✨ API Discovery Made Easy",
-    "title": "Find the <span class=\"highlight\">Perfect API</span> in Seconds",
-    "subtitle": "Explore 1400+ free public APIs with advanced search, smart filtering, and instant bookmarking. Your one-stop platform for API discovery.",
+    "badge": "🚀 Stop Wasting Hours Searching for APIs",
+    "title": "Your <span class=\"highlight\">API Soulmate</span> is Just a Search Away",
+    "subtitle": "Discover 1500+ carefully curated free APIs with lightning-fast search, intelligent filters, and real-time health checks. Never waste time hunting for the right API again.",
     "ctaButtons": [
       {
         "text": "Download Now",
@@ -25,7 +25,7 @@
   },
   "stats": [
     {
-      "number": 1400,
+      "number": 1500,
       "label": "Free APIs",
       "icon": "layers-outline"
     },
@@ -59,137 +59,137 @@
   "quickBanner": [
     {
       "icon": "flash-outline",
-      "text": "Lightning Fast Search"
+      "text": "Find APIs in Milliseconds"
     },
     {
       "icon": "filter-outline",
-      "text": "Advanced Filtering"
+      "text": "Smart, Powerful Filters"
     },
     {
       "icon": "bookmark-outline",
-      "text": "Save Your Favorites"
+      "text": "Your Personal API Library"
     },
     {
       "icon": "share-social-outline",
-      "text": "Share with Team"
+      "text": "Collaborate with Your Team"
     }
   ],
   "features": {
-    "title": "Powerful Features",
-    "subtitle": "Everything you need to discover and manage APIs efficiently",
+    "title": "Everything You Need, Nothing You Don't",
+    "subtitle": "Designed by developers, for developers. Packed with features that actually matter.",
     "items": [
       {
         "icon": "search-outline",
-        "title": "Smart Search",
-        "description": "Find exactly what you need with our intelligent full-text search engine. Filter by category, authentication, CORS support, and more."
+        "title": "Search Like a Pro",
+        "description": "Our AI-powered search understands what you're looking for. Filter by category, auth type, CORS support, response time—everything that matters."
       },
       {
         "icon": "star-outline",
-        "title": "Save Favorites",
-        "description": "Bookmark your favorite APIs and access them instantly. Organize and manage your collection with ease."
+        "title": "Your Personal API Vault",
+        "description": "Save APIs you love. Sync across devices. Share collections with your team. Never lose track of the tools that power your builds."
       },
       {
         "icon": "flash-outline",
-        "title": "Real-time Status",
-        "description": "Get live health checks for every API. Know which ones are up and running before you integrate."
+        "title": "Real-time Pulse Checks",
+        "description": "Know before you integrate. Live health checks show you which APIs are up, down, or slow. Dead APIs? We'll tell you instantly."
       },
       {
         "icon": "code-outline",
-        "title": "Code Examples",
-        "description": "View quick integration examples and documentation links for every API in our database."
+        "title": "Copy-Paste Ready Examples",
+        "description": "No hunting for documentation. Quick code examples and direct links to docs for every API. Get coding in seconds, not hours."
       },
       {
         "icon": "checkmark-circle-outline",
-        "title": "Authentication Info",
-        "description": "See at a glance which APIs require authentication and what methods they support."
+        "title": "Authentication at a Glance",
+        "description": "See exactly what auth each API needs. No more surprises when you start integrating. OAuth, API keys, JWT—we've got the details."
       },
       {
         "icon": "trending-up-outline",
-        "title": "Response Time Data",
-        "description": "Choose APIs based on actual performance metrics and response time data."
+        "title": "Performance Metrics",
+        "description": "Choose APIs that perform. See real response times and reliability stats. Build fast apps with fast APIs."
       }
     ]
   },
   "whyUs": {
-    "title": "Why Choose Us",
-    "subtitle": "The best platform for API discovery and management",
+    "title": "Why Developers Love Us",
+    "subtitle": "We cut through the noise so you can focus on building",
     "items": [
       {
-        "title": "Curated Collection",
-        "description": "Carefully selected and verified free APIs from around the world"
+        "title": "Vetted, Not Spam",
+        "description": "We manually verify every API. No dead links, no scams. Just quality endpoints you can actually use."
       },
       {
-        "title": "Always Updated",
-        "description": "Fresh data with real-time API health monitoring and status checks"
+        "title": "Always Fresh Data",
+        "description": "Automated health checks keep our database current. Dead APIs get flagged instantly. You always get the truth."
       },
       {
-        "title": "Easy Integration",
-        "description": "Clear documentation links and quick reference for every API"
+        "title": "Integration Ready",
+        "description": "All the details you need: authentication, CORS policies, rate limits. No more detective work. Just build."
       },
       {
-        "title": "Community Driven",
-        "description": "Contribute new APIs and help others discover what they need"
+        "title": "Built by Our Community",
+        "description": "Developers like you contribute new APIs daily. Growing, improving, staying relevant because of people like you."
       },
       {
-        "title": "Fast & Reliable",
-        "description": "Lightning-fast search with multiple filter options and sorting"
+        "title": "Blazing Fast",
+        "description": "Search thousands of APIs in milliseconds. Filters work in real-time. Zero bloat, maximum speed."
       },
       {
-        "title": "Free Forever",
-        "description": "No subscriptions, no hidden fees. Always completely free to use"
+        "title": "Genuinely Free",
+        "description": "No premium tier. No ads. No 'freemium' trap. We believe in free tools for developers."
       }
     ]
   },
   "useCases": {
-    "title": "Use Cases",
-    "subtitle": "Perfect for developers, startups, and enterprises",
+    "title": "From Hackers to Enterprise",
+    "subtitle": "Whatever you're building, we've got the APIs you need",
     "items": [
       {
         "icon": "bulb-outline",
-        "title": "Rapid Prototyping",
-        "description": "Quickly prototype ideas by connecting to free public APIs. Get to market faster with less development overhead."
+        "title": "Ship Prototypes Fast",
+        "description": "Stop spending days hunting for APIs. Find, integrate, and ship in hours. Turn ideas into working code before the coffee gets cold."
       },
       {
         "icon": "briefcase-outline",
-        "title": "Startup MVP",
-        "description": "Build your minimum viable product using reliable free APIs. Scale as your business grows."
+        "title": "Bootstrap Your Startup",
+        "description": "Build your MVP on free APIs. No vendor lock-in, no surprise bills. Scale up when revenue does. This is how winners build."
       },
       {
         "icon": "school-outline",
-        "title": "Learning & Education",
-        "description": "Perfect for coding bootcamps, universities, and self-taught developers learning API integration."
+        "title": "Master API Integration",
+        "description": "Learning to code? Teaching a class? Our platform is the perfect sandbox. Real APIs, real learning, zero pressure."
       },
       {
         "icon": "rocket-outline",
-        "title": "Enterprise Integration",
-        "description": "Discover and evaluate APIs for large-scale integration projects and microservices architecture."
+        "title": "Enterprise-Scale Discovery",
+        "description": "Evaluating APIs for your next major project? Find, compare, and integrate across your entire microservices architecture."
       }
     ]
   },
   "testimonials": {
-    "title": "Loved by Developers",
-    "subtitle": "See what developers are saying about our platform",
+    "title": "Loved by Builders Everywhere",
+    "subtitle": "From solo developers to Fortune 500 engineers—here's what they say",
     "items": [
       {
-        "text": "This platform saved me hours of searching for the right APIs. The filtering options are incredibly useful!",
+        "text": "I went from idea to MVP in one weekend thanks to this. The search is so good I found APIs I didn't even know existed.",
         "author": "Sarah Chen",
         "role": "Full Stack Developer",
         "rating": 5
       },
       {
-        "text": "The real-time status checks helped me avoid integrating with dead APIs. Highly recommended!",
+        "text": "Saved my bacon when a third-party API died—the status page showed it immediately. Genius.",
         "author": "Marcus Johnson",
-        "role": "Backend Engineer",
+        "role": "Backend Engineer, TechCorp",
         "rating": 5
       },
       {
-        "text": "Perfect resource for my coding bootcamp students. Clean interface and comprehensive API database.",
+        "text": "My students went from clueless to confident with APIs in one semester. This tool made it click for them.",
         "author": "Dr. Emily Rodriguez",
-        "role": "Computer Science Instructor",
+        "role": "Coding Bootcamp Instructor",
         "rating": 5
       },
       {
-        "text": "We use this daily at our startup for evaluating APIs for new features. Best free resource available.",
+        "text": "Best tool we found. Eliminated our entire API research workflow. That's measurable productivity.",
         "author": "Alex Thompson",
         "role": "CTO, StartupXYZ",
         "rating": 5
@@ -197,46 +197,46 @@
     ]
   },
   "faq": {
-    "title": "Frequently Asked Questions",
-    "subtitle": "Get answers to common questions about our platform",
+    "title": "Got Questions?",
+    "subtitle": "We've got answers (and we keep it real)",
     "items": [
       {
-        "question": "Is the platform really free?",
-        "answer": "Yes! Public APIs is completely free to use. There are no subscriptions, hidden fees, or premium tiers. We believe in making API discovery accessible to everyone."
+        "question": "Wait, it's really free?",
+        "answer": "Absolutely. No hidden fees, no premium tier lurking around the corner, no 'freemium' BS. We believe developers deserve free tools. This is ours to you."
       },
       {
-        "question": "How often is the API database updated?",
-        "answer": "Our database is updated regularly with new APIs. We also perform automated health checks to ensure APIs are still active and working properly."
+        "question": "How fresh is the data?",
+        "answer": "Fresh as this morning's coffee. We hit every API with automated health checks daily. Dead APIs get marked instantly. New APIs are added constantly by our community."
       },
       {
-        "question": "Can I contribute new APIs?",
-        "answer": "Absolutely! We encourage community contributions. If you've found a great free API, you can submit it through our submission form and it will be reviewed by our team."
+        "question": "Can I add my API to the database?",
+        "answer": "Yes, and please do! Found an awesome free API? Submit it in seconds. Our team reviews every submission. Your contribution helps thousands of developers."
       },
       {
-        "question": "What information is provided for each API?",
-        "answer": "For each API we provide: description, category, authentication requirements, CORS support, response time, live health status, documentation link, and base URL."
+        "question": "What exactly do you show for each API?",
+        "answer": "Everything you need: description, category, auth methods, CORS support, live status, response times, direct documentation links, and base URLs. No fluff, all the facts."
       },
       {
-        "question": "Is there a mobile app available?",
-        "answer": "Yes! We have an Android app available on Google Play. The iOS app is coming soon. Download the Android version today for on-the-go API discovery."
+        "question": "Tell me about the mobile app",
+        "answer": "Android app is live on Google Play right now. Perfect for browsing on the go. iOS is coming soon—we promise it'll be worth the wait."
       },
       {
-        "question": "How do I filter APIs by specific criteria?",
-        "answer": "Use our advanced filter system to find APIs by: category, authentication type, CORS support, pricing model, response time, and live status. Combine multiple filters for precise results."
+        "question": "Can I really search by all those filters?",
+        "answer": "Yes. Category, auth type, CORS, pricing, response time, live status, language—you name it, you can filter by it. Stack filters for laser-focused results."
       }
     ]
   },
   "cta": {
-    "title": "Ready to Explore?",
-    "subtitle": "Download the app or browse our full API directory now.",
-    "buttonText": "Download Now",
+    "title": "Stop Losing Hours to Bad Searches",
+    "subtitle": "Join thousands of developers building faster. Find your next API in seconds.",
+    "buttonText": "Get Started Free",
     "buttonUrl": "https://play.google.com/store/apps/details?id=com.gwhyyy.publicApis&hl=en",
-    "subtext": "Available on Android. iOS coming soon."
+    "subtext": "Download on Android. iOS coming soon. No credit card needed."
   },
   "footer": {
     "brand": {
       "name": "Public APIs",
-      "tagline": "Your gateway to 1400+ free public APIs",
+      "tagline": "The developer's compass in a sea of APIs",
       "logo": "logo.png"
     },
     "links": {

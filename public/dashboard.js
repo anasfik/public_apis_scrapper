@@ -10,6 +10,7 @@ const state = {
   categories: [],
   trendyCategories: [],
   interval: null,
+  apiMode: "form",
 };
 
 const els = {
@@ -80,6 +81,13 @@ const els = {
   apiPricing: document.getElementById("api-pricing"),
   apiRate: document.getElementById("api-rate"),
   apiDescription: document.getElementById("api-description"),
+  apiFormGrid: document.getElementById("api-form-grid"),
+  apiModeForm: document.getElementById("api-mode-form"),
+  apiModeJson: document.getElementById("api-mode-json"),
+  apiModeHint: document.getElementById("api-mode-hint"),
+  apiJsonBlock: document.getElementById("api-json-block"),
+  apiJson: document.getElementById("api-json"),
+  apiJsonStatus: document.getElementById("api-json-status"),
   apiCancel: document.getElementById("api-cancel"),
   keyModal: document.getElementById("key-modal"),
   keyModalClose: document.getElementById("key-modal-close"),
@@ -203,6 +211,9 @@ function wireEvents() {
   els.apiModalClose?.addEventListener("click", closeApiModal);
   els.apiCancel?.addEventListener("click", closeApiModal);
   els.apiForm?.addEventListener("submit", submitApiForm);
+  els.apiModeForm?.addEventListener("click", () => setApiMode("form"));
+  els.apiModeJson?.addEventListener("click", () => setApiMode("json"));
+  els.apiJson?.addEventListener("input", debounce(validateJsonInput, 250));
 
   // Categories event listeners
   document
@@ -756,6 +767,14 @@ function showToast(message, type = "info") {
   els.toast._timer = setTimeout(() => els.toast.classList.remove("show"), 2200);
 }
 
+function debounce(fn, delay = 250) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(null, args), delay);
+  };
+}
+
 function setLoading(isLoading) {
   if (isLoading) {
     els.refreshList.disabled = true;
@@ -1025,6 +1044,7 @@ function openApiModal(data = null) {
     showToast("Add an admin API key first", "error");
     return;
   }
+  state.apiMode = "form";
   const isEdit = !!(data && data.id);
   els.apiModalTitle.textContent = isEdit ? "Edit manual API" : "Add manual API";
   els.apiId.value = data?.id || "";
@@ -1039,6 +1059,31 @@ function openApiModal(data = null) {
   els.apiPricing.value = data?.pricing || "Unknown";
   els.apiRate.value = data?.rateLimit || "Unknown";
   els.apiDescription.value = data?.description || "";
+  if (els.apiJson) {
+    const draft = data
+      ? JSON.stringify(
+          {
+            id: data.id,
+            name: data.name,
+            category: data.category,
+            link: data.link,
+            documentation: data.documentation || data.link,
+            auth: data.auth,
+            https: data.https,
+            cors: data.cors,
+            apiType: data.apiType,
+            pricing: data.pricing,
+            rateLimit: data.rateLimit,
+            description: data.description,
+          },
+          null,
+          2
+        )
+      : "";
+    els.apiJson.value = draft;
+    updateJsonStatus("Awaiting input", "info");
+  }
+  setApiMode("form");
   els.apiModal.classList.add("open");
   els.apiModal.setAttribute("aria-hidden", "false");
 }
@@ -1048,38 +1093,142 @@ function closeApiModal() {
   els.apiModal.setAttribute("aria-hidden", "true");
 }
 
+function setApiMode(mode) {
+  state.apiMode = mode;
+  const isJson = mode === "json";
+  els.apiModeForm?.classList.toggle("active", !isJson ? true : false);
+  els.apiModeJson?.classList.toggle("active", isJson);
+  els.apiModeForm?.setAttribute("aria-pressed", String(!isJson));
+  els.apiModeJson?.setAttribute("aria-pressed", String(isJson));
+  if (els.apiFormGrid) els.apiFormGrid.style.display = isJson ? "none" : "grid";
+  if (els.apiJsonBlock)
+    els.apiJsonBlock.style.display = isJson ? "block" : "none";
+  if (els.apiModeHint)
+    els.apiModeHint.textContent = isJson
+      ? "Paste a valid API JSON. If valid, fields will be filled for review."
+      : "Fill the form fields or switch to JSON mode to paste.";
+  if (isJson) validateJsonInput();
+}
+
+function normalizeApiPayload(raw, fallbackId = "") {
+  const payload = {
+    id: raw.id || fallbackId || undefined,
+    name: (raw.name || "").trim(),
+    category: (raw.category || "").trim(),
+    link: (raw.link || "").trim(),
+    documentation: (raw.documentation || raw.docs || raw.link || "").trim(),
+    auth: (raw.auth || "").trim(),
+    https:
+      typeof raw.https === "boolean"
+        ? raw.https
+        : String(raw.https ?? "true").toLowerCase() === "true",
+    cors: (raw.cors || "").toString().trim(),
+    apiType: (raw.apiType || raw.type || "REST").trim() || "REST",
+    pricing: (raw.pricing || raw.price || "Unknown").trim(),
+    rateLimit: (raw.rateLimit || raw.rate || "Unknown").trim(),
+    description: (raw.description || "").trim(),
+  };
+
+  if (!payload.documentation) payload.documentation = payload.link;
+  const missing = ["name", "link", "description", "category"].filter(
+    (k) => !payload[k]
+  );
+  if (missing.length) {
+    throw new Error(`Missing required fields: ${missing.join(", ")}`);
+  }
+  return payload;
+}
+
+function getFormPayload() {
+  return normalizeApiPayload({
+    id: els.apiId.value || undefined,
+    name: els.apiName.value,
+    category: els.apiCategory.value,
+    link: els.apiLink.value,
+    documentation: els.apiDocs.value,
+    auth: els.apiAuth.value,
+    https: els.apiHttps.value,
+    cors: els.apiCors.value,
+    apiType: els.apiType.value,
+    pricing: els.apiPricing.value,
+    rateLimit: els.apiRate.value,
+    description: els.apiDescription.value,
+  });
+}
+
+function updateJsonStatus(text, tone = "info") {
+  if (!els.apiJsonStatus) return;
+  els.apiJsonStatus.textContent = text;
+  const palette = {
+    info: "rgba(255,255,255,0.3)",
+    success: "rgba(34, 197, 94, 0.4)",
+    error: "rgba(239, 68, 68, 0.4)",
+  };
+  els.apiJsonStatus.style.background = palette[tone] || palette.info;
+  els.apiJsonStatus.style.color = "#fff";
+  els.apiJsonStatus.style.border = "1px solid rgba(255,255,255,0.12)";
+}
+
+function validateJsonInput(showErrors = false) {
+  if (!els.apiJson) return null;
+  const raw = els.apiJson.value.trim();
+  if (!raw) {
+    updateJsonStatus("Paste JSON to validate", "info");
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") {
+      throw new Error("JSON must be an object");
+    }
+    const payload = normalizeApiPayload(parsed, els.apiId.value);
+    updateJsonStatus(
+      "Valid JSON! Fields filled below for review. You may switch to Form mode to edit.",
+      "success"
+    );
+    // Populate form fields but do NOT switch mode automatically
+    els.apiId.value = payload.id || "";
+    els.apiName.value = payload.name || "";
+    els.apiCategory.value = payload.category || "";
+    els.apiLink.value = payload.link || "";
+    els.apiDocs.value = payload.documentation || payload.link || "";
+    els.apiAuth.value = payload.auth || "";
+    els.apiHttps.value = String(payload.https ?? true);
+    els.apiCors.value = payload.cors || "";
+    els.apiType.value = payload.apiType || "REST";
+    els.apiPricing.value = payload.pricing || "Unknown";
+    els.apiRate.value = payload.rateLimit || "Unknown";
+    els.apiDescription.value = payload.description || "";
+    // Do not call setApiMode("form") here
+    return payload;
+  } catch (err) {
+    updateJsonStatus(err.message, "error");
+    if (showErrors) showToast(err.message, "error");
+    return null;
+  }
+}
+
 async function submitApiForm(e) {
   e.preventDefault();
   if (!state.apiKey) {
     showToast("Add an admin API key first", "error");
     return;
   }
-  const payload = {
-    id: els.apiId.value || undefined,
-    name: els.apiName.value.trim(),
-    category: els.apiCategory.value.trim(),
-    link: els.apiLink.value.trim(),
-    documentation: els.apiDocs.value.trim(),
-    auth: els.apiAuth.value.trim(),
-    https: els.apiHttps.value === "true",
-    cors: els.apiCors.value.trim(),
-    apiType: els.apiType.value.trim(),
-    pricing: els.apiPricing.value.trim(),
-    rateLimit: els.apiRate.value.trim(),
-    description: els.apiDescription.value.trim(),
-  };
+  let payload = null;
+  if (state.apiMode === "json") {
+    payload = validateJsonInput(true);
+    if (!payload) return;
+  } else {
+    try {
+      payload = getFormPayload();
+    } catch (err) {
+      showToast(err.message, "error");
+      return;
+    }
+  }
 
   const isEdit = !!payload.id;
   const method = isEdit ? "PUT" : "POST";
-  if (
-    !payload.name ||
-    !payload.link ||
-    !payload.description ||
-    !payload.category
-  ) {
-    showToast("Name, link, description, category are required", "error");
-    return;
-  }
 
   try {
     const res = await authFetch("/admin/apis", {

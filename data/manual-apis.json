@@ -15,5 +15,22 @@
     "source": "manual",
     "createdAt": "2025-12-15T08:21:43.905Z",
     "updatedAt": "2025-12-15T08:21:43.905Z"
+  },
+  {
+    "id": "manual-1765919470961-83cztc",
+    "name": "Google Cloud AI APIs",
+    "description": "Suite of cloud machine learning APIs including Natural Language, Vision, Translation, Speech-to-Text, Text-to-Speech, and Vertex AI for custom models.",
+    "category": "AI",
+    "link": "https://cloud.google.com/products/ai",
+    "auth": "API Key",
+    "https": true,
+    "cors": "Unknown",
+    "apiType": "REST",
+    "pricing": "Usage-based",
+    "rateLimit": "Unknown",
+    "documentation": "https://cloud.google.com/docs",
+    "source": "manual",
+    "createdAt": "2025-12-16T21:11:10.961Z",
+    "updatedAt": "2025-12-16T21:11:10.961Z"
   }
 ]

@@ -30,3 +30,12 @@ migrate_working_dir/
 /build/
 /coverage/
 node_modules
+
+# Generated and exported files (should not overwrite production on deploy)
+/export/
+/data/manual-apis.json
+/data/api-keys.json
+/submissions/
+/lib/request-log.json
+*.log
+.env.local

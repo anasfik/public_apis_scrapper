@@ -14,7 +14,8 @@ const path = require("path");
  *     scrape: { lastScrapeTime, scrapeCount },
  *     apiKeys: { total, active },
  *     exports: { latestExport, exportDirs },
- *     files: { fileTree }
+ *     files: { fileTree },
+ *     requests: { totalRequests, byEndpoint, byMethod, byStatus }
  *   }
  * }
  */
@@ -34,6 +35,7 @@ module.exports = (req, res) => {
       exports: getExportsStats(),
       files: getFilesStats(),
       system: getSystemStats(),
+      requests: getRequestStats(),
     };
 
     res.status(200).json({
@@ -356,4 +358,79 @@ function formatFileSize(bytes) {
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
+}
+
+function getRequestStats() {
+  const logPath = path.join(__dirname, "..", "lib", "request-log.json");
+  const stats = {
+    totalRequests: 0,
+    byEndpoint: {},
+    byMethod: {},
+    byStatus: {},
+    topEndpoints: [],
+    last24hRequests: 0,
+    errorRate: 0,
+  };
+
+  if (!fs.existsSync(logPath)) {
+    return stats;
+  }
+
+  try {
+    const logs = JSON.parse(fs.readFileSync(logPath, "utf8"));
+    if (!Array.isArray(logs)) return stats;
+
+    const now = Date.now();
+    const oneDayMs = 24 * 60 * 60 * 1000;
+
+    logs.forEach((log) => {
+      stats.totalRequests++;
+
+      // By endpoint
+      const endpoint = log.endpoint || "unknown";
+      if (!stats.byEndpoint[endpoint]) {
+        stats.byEndpoint[endpoint] = 0;
+      }
+      stats.byEndpoint[endpoint]++;
+
+      // By method
+      const method = log.method || "GET";
+      if (!stats.byMethod[method]) {
+        stats.byMethod[method] = 0;
+      }
+      stats.byMethod[method]++;
+
+      // By status
+      const status = log.status || 200;
+      if (!stats.byStatus[status]) {
+        stats.byStatus[status] = 0;
+      }
+      stats.byStatus[status]++;
+
+      // Last 24h
+      const timestamp = new Date(log.timestamp).getTime();
+      if (now - timestamp < oneDayMs) {
+        stats.last24hRequests++;
+      }
+    });
+
+    // Calculate error rate
+    const errorCodes = Object.keys(stats.byStatus)
+      .filter((code) => parseInt(code) >= 400)
+      .reduce((sum, code) => sum + stats.byStatus[code], 0);
+    stats.errorRate =
+      stats.totalRequests > 0
+        ? ((errorCodes / stats.totalRequests) * 100).toFixed(2)
+        : 0;
+
+    // Top endpoints
+    stats.topEndpoints = Object.entries(stats.byEndpoint)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([endpoint, count]) => ({ endpoint, count }));
+  } catch (err) {
+    console.error("Error reading request log:", err);
+  }
+
+  return stats;
 }

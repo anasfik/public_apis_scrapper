@@ -5,6 +5,7 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const { getRoutes } = require("./lib/routes.js");
+const { requestAnalyticsMiddleware } = require("./lib/request-analytics.js");
 
 // Import route handlers
 const indexHandler = require("./api/index");
@@ -29,6 +30,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(requestAnalyticsMiddleware());
 
 // Dashboard is public - will be protected by API key management in the frontend
 // Users must have an admin API key to access it

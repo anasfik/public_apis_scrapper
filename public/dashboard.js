@@ -456,6 +456,80 @@ function renderComprehensiveStats(statsData) {
         </div>
       </div>
 
+      <!-- Request Analytics -->
+      <div style="margin-top: 40px;">
+        <h3 style="margin: 0 0 15px; color: rgba(255,255,255,0.9);">Request Analytics</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+          <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+            <p class="muted" style="margin: 0 0 10px;">Total Requests</p>
+            <p style="margin: 0; font-size: 2rem; font-weight: 600;">${
+              statsData.requests.totalRequests || 0
+            }</p>
+            <div style="margin-top: 12px; font-size: 0.85rem; color: rgba(255,255,255,0.5);">
+              <div>Last 24h: ${statsData.requests.last24hRequests || 0}</div>
+              <div>Error rate: ${statsData.requests.errorRate}%</div>
+            </div>
+          </div>
+
+          <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+            <p class="muted" style="margin: 0 0 10px;">HTTP Methods</p>
+            <div style="margin-top: 12px; font-size: 0.9rem; color: rgba(255,255,255,0.8);">
+              ${Object.entries(statsData.requests.byMethod || {})
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 4)
+                .map(([method, count]) => `<div>${method}: <strong>${count}</strong></div>`)
+                .join("")}
+            </div>
+          </div>
+
+          <div class="stat-card glass" style="padding: 20px; border-radius: 8px;">
+            <p class="muted" style="margin: 0 0 10px;">Status Codes</p>
+            <div style="margin-top: 12px; font-size: 0.9rem; color: rgba(255,255,255,0.8);">
+              ${Object.entries(statsData.requests.byStatus || {})
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 4)
+                .map(([status, count]) => {
+                  const color =
+                    status < 300
+                      ? "rgba(34, 197, 94, 0.8)"
+                      : status < 400
+                      ? "rgba(248, 113, 113, 0.8)"
+                      : "rgba(239, 68, 68, 0.8)";
+                  return `<div style="color: ${color};">${status}: <strong>${count}</strong></div>`;
+                })
+                .join("")}
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Endpoints -->
+        ${
+          statsData.requests.topEndpoints && statsData.requests.topEndpoints.length > 0
+            ? `
+        <div style="margin-top: 20px;">
+          <h4 style="margin: 0 0 12px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">Top Endpoints</h4>
+          <div style="display: grid; gap: 8px;">
+            ${statsData.requests.topEndpoints
+              .map(
+                (ep) => `
+              <div style="padding: 10px 12px; background: rgba(34, 211, 238, 0.08); border-left: 2px solid rgba(34, 211, 238, 0.4); border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-family: var(--mono); font-size: 0.9rem; color: rgba(255,255,255,0.8);">${
+                  ep.endpoint
+                }</span>
+                <span style="background: rgba(34, 211, 238, 0.2); padding: 4px 8px; border-radius: 4px; font-weight: 600; color: rgba(34, 211, 238, 0.9);">${
+                  ep.count
+                }</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+        `
+            : ""
+        }
+      </div>
+
       <!-- File Explorer -->
       <div style="margin-top: 40px;">
         <h3 style="margin: 0 0 15px; color: rgba(255,255,255,0.9);">File Storage</h3>

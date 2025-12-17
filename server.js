@@ -22,6 +22,7 @@ const categoriesHandler = require("./api/categories");
 const statsHandler = require("./api/stats");
 const fileViewerHandler = require("./api/file-viewer");
 const trendyCategoriesHandler = require("./api/trendy-categories");
+const metadataHandler = require("./api/metadata");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -78,6 +79,7 @@ app.put("/admin/api-keys", adminHandler);
 app.delete("/admin/api-keys", adminHandler);
 app.get("/admin/files/read", fileViewerHandler);
 app.get("/search", searchHandler);
+app.get("/metadata", metadataHandler);
 app.get("/recommend", recommendHandler);
 app.post("/submit", submitHandler);
 app.get("/submit/stats", submitHandler);

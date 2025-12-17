@@ -370,6 +370,19 @@ function getRequestStats() {
     topEndpoints: [],
     last24hRequests: 0,
     errorRate: 0,
+    recentRequests: [],
+    // New creative stats
+    avgResponseTime: 0,
+    slowestEndpoints: [],
+    fastestEndpoints: [],
+    totalDataTransferred: 0,
+    byContentType: {},
+    successRate: 0,
+    peakHours: [],
+    uniqueIPs: 0,
+    topUserAgents: [],
+    requestsByHour: [],
+    statusCodeDistribution: [],
   };
 
   if (!fs.existsSync(logPath)) {
@@ -382,6 +395,11 @@ function getRequestStats() {
 
     const now = Date.now();
     const oneDayMs = 24 * 60 * 60 * 1000;
+    const endpointStats = {}; // For tracking endpoint performance
+    const uniqueIPSet = new Set();
+    const userAgentCount = {};
+    const hourlyRequests = new Array(24).fill(0);
+    let totalDuration = 0;
 
     logs.forEach((log) => {
       stats.totalRequests++;
@@ -390,8 +408,16 @@ function getRequestStats() {
       const endpoint = log.endpoint || "unknown";
       if (!stats.byEndpoint[endpoint]) {
         stats.byEndpoint[endpoint] = 0;
+        endpointStats[endpoint] = { count: 0, totalDuration: 0, durations: [] };
       }
       stats.byEndpoint[endpoint]++;
+
+      // Track endpoint performance
+      const duration = log.duration || 0;
+      totalDuration += duration;
+      endpointStats[endpoint].count++;
+      endpointStats[endpoint].totalDuration += duration;
+      endpointStats[endpoint].durations.push(duration);
 
       // By method
       const method = log.method || "GET";
@@ -407,20 +433,57 @@ function getRequestStats() {
       }
       stats.byStatus[status]++;
 
-      // Last 24h
+      // Content type tracking
+      const contentType = log.contentType || "unknown";
+      if (!stats.byContentType[contentType]) {
+        stats.byContentType[contentType] = 0;
+      }
+      stats.byContentType[contentType]++;
+
+      // Data transferred
+      if (log.responseSize) {
+        stats.totalDataTransferred += log.responseSize;
+      }
+
+      // Unique IPs
+      if (log.ip) {
+        uniqueIPSet.add(log.ip);
+      }
+
+      // User agents
+      const ua = log.userAgent || "unknown";
+      userAgentCount[ua] = (userAgentCount[ua] || 0) + 1;
+
+      // Last 24h and hourly breakdown
       const timestamp = new Date(log.timestamp).getTime();
       if (now - timestamp < oneDayMs) {
         stats.last24hRequests++;
+        const hour = new Date(log.timestamp).getHours();
+        hourlyRequests[hour]++;
       }
     });
 
-    // Calculate error rate
+    // Calculate error rate and success rate
     const errorCodes = Object.keys(stats.byStatus)
       .filter((code) => parseInt(code) >= 400)
       .reduce((sum, code) => sum + stats.byStatus[code], 0);
+    const successCodes = Object.keys(stats.byStatus)
+      .filter((code) => parseInt(code) < 400)
+      .reduce((sum, code) => sum + stats.byStatus[code], 0);
+
     stats.errorRate =
       stats.totalRequests > 0
         ? ((errorCodes / stats.totalRequests) * 100).toFixed(2)
+        : 0;
+    stats.successRate =
+      stats.totalRequests > 0
+        ? ((successCodes / stats.totalRequests) * 100).toFixed(2)
+        : 0;
+
+    // Average response time
+    stats.avgResponseTime =
+      stats.totalRequests > 0
+        ? (totalDuration / stats.totalRequests).toFixed(2)
         : 0;
 
     // Top endpoints
@@ -428,9 +491,103 @@ function getRequestStats() {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
       .map(([endpoint, count]) => ({ endpoint, count }));
+
+    // Slowest endpoints (by average duration)
+    stats.slowestEndpoints = Object.entries(endpointStats)
+      .filter(([_, data]) => data.count > 0)
+      .map(([endpoint, data]) => ({
+        endpoint,
+        avgDuration: (data.totalDuration / data.count).toFixed(2),
+        count: data.count,
+      }))
+      .sort((a, b) => parseFloat(b.avgDuration) - parseFloat(a.avgDuration))
+      .slice(0, 5);
+
+    // Fastest endpoints (by average duration, min 3 requests)
+    stats.fastestEndpoints = Object.entries(endpointStats)
+      .filter(([_, data]) => data.count >= 3)
+      .map(([endpoint, data]) => ({
+        endpoint,
+        avgDuration: (data.totalDuration / data.count).toFixed(2),
+        count: data.count,
+      }))
+      .sort((a, b) => parseFloat(a.avgDuration) - parseFloat(b.avgDuration))
+      .slice(0, 5);
+
+    // Format data transferred
+    stats.totalDataTransferred = formatBytes(stats.totalDataTransferred);
+
+    // Unique IPs
+    stats.uniqueIPs = uniqueIPSet.size;
+
+    // Top user agents
+    stats.topUserAgents = Object.entries(userAgentCount)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([ua, count]) => ({
+        userAgent: ua.substring(0, 50) + (ua.length > 50 ? "..." : ""),
+        count,
+      }));
+
+    // Peak hours (find busiest hours)
+    stats.requestsByHour = hourlyRequests.map((count, hour) => ({
+      hour: `${hour}:00`,
+      count,
+    }));
+
+    const maxHourlyRequests = Math.max(...hourlyRequests);
+    stats.peakHours = hourlyRequests
+      .map((count, hour) => ({ hour: `${hour}:00`, count }))
+      .filter((h) => h.count === maxHourlyRequests && h.count > 0)
+      .map((h) => h.hour);
+
+    // Status code distribution (formatted for display)
+    stats.statusCodeDistribution = Object.entries(stats.byStatus)
+      .sort((a, b) => b[1] - a[1])
+      .map(([code, count]) => ({
+        code: parseInt(code),
+        count,
+        percentage: ((count / stats.totalRequests) * 100).toFixed(1),
+        category:
+          code < 300
+            ? "Success"
+            : code < 400
+            ? "Redirect"
+            : code < 500
+            ? "Client Error"
+            : "Server Error",
+      }));
+
+    // Recent requests (last 20 for expandable display)
+    stats.recentRequests = logs
+      .slice(-20)
+      .reverse()
+      .map((log) => ({
+        timestamp: log.timestamp,
+        method: log.method || "GET",
+        endpoint: log.endpoint,
+        status: log.status || 200,
+        duration: log.duration || 0,
+        ip: log.ip || "unknown",
+        userAgent: log.userAgent || "unknown",
+        headers: log.headers || {},
+        requestBody: log.requestBody,
+        responseBody: log.responseBody,
+        responseSize: log.responseSize ? formatBytes(log.responseSize) : "0 B",
+        contentType: log.contentType,
+        query: log.query,
+      }));
   } catch (err) {
     console.error("Error reading request log:", err);
   }
 
   return stats;
+}
+
+function formatBytes(bytes) {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
 }

@@ -42,15 +42,23 @@ module.exports = async (req, res) => {
 
 const fetchMetadata = (urlString) => {
   return new Promise((resolve) => {
+    let requestCompleted = false;
+
     try {
       const urlObj = new URL(urlString);
       const protocol = urlObj.protocol === "https:" ? https : http;
+
+      // Set a strict timeout
       const timeout = setTimeout(() => {
-        resolve({
-          favicon: null,
-          title: null,
-          error: "Timeout",
-        });
+        if (!requestCompleted) {
+          requestCompleted = true;
+          if (req) req.destroy();
+          resolve({
+            favicon: null,
+            title: null,
+            error: "Timeout",
+          });
+        }
       }, 5000);
 
       const req = protocol.get(
@@ -63,54 +71,105 @@ const fetchMetadata = (urlString) => {
           headers: {
             "User-Agent":
               "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            Accept: "text/html",
           },
         },
         (res) => {
-          clearTimeout(timeout);
+          if (requestCompleted) return;
+
+          // Handle redirects
+          if (
+            res.statusCode >= 300 &&
+            res.statusCode < 400 &&
+            res.headers.location
+          ) {
+            clearTimeout(timeout);
+            req.destroy();
+            requestCompleted = true;
+            resolve({
+              favicon: null,
+              title: null,
+              error: "Redirect not followed",
+            });
+            return;
+          }
+
           let data = "";
-          const chunks = [];
 
           res.on("data", (chunk) => {
-            chunks.push(chunk);
+            if (requestCompleted) return;
             data += chunk.toString();
 
             // Stop reading after we have enough data for meta tags
             if (data.length > 50000) {
-              req.destroy();
+              if (!requestCompleted) {
+                clearTimeout(timeout);
+                req.destroy();
+                requestCompleted = true;
+                const result = extractMetadata(data, urlObj);
+                resolve(result);
+              }
             }
           });
 
           res.on("end", () => {
-            const result = extractMetadata(data, urlObj);
-            resolve(result);
+            if (!requestCompleted) {
+              clearTimeout(timeout);
+              requestCompleted = true;
+              const result = extractMetadata(data, urlObj);
+              resolve(result);
+            }
+          });
+
+          res.on("error", () => {
+            if (!requestCompleted) {
+              clearTimeout(timeout);
+              requestCompleted = true;
+              resolve({
+                favicon: null,
+                title: null,
+                error: "Response error",
+              });
+            }
           });
         }
       );
 
-      req.on("error", () => {
-        clearTimeout(timeout);
-        resolve({
-          favicon: null,
-          title: null,
-          error: "Failed to fetch",
-        });
+      req.on("error", (err) => {
+        if (!requestCompleted) {
+          clearTimeout(timeout);
+          requestCompleted = true;
+          resolve({
+            favicon: null,
+            title: null,
+            error: err.message || "Failed to fetch",
+          });
+        }
       });
 
       req.on("timeout", () => {
-        clearTimeout(timeout);
-        req.destroy();
+        if (!requestCompleted) {
+          clearTimeout(timeout);
+          req.destroy();
+          requestCompleted = true;
+          resolve({
+            favicon: null,
+            title: null,
+            error: "Timeout",
+          });
+        }
+      });
+
+      req.end();
+    } catch (error) {
+      if (!requestCompleted) {
+        requestCompleted = true;
         resolve({
           favicon: null,
           title: null,
-          error: "Timeout",
+          error: error.message,
         });
-      });
-    } catch (error) {
-      resolve({
-        favicon: null,
-        title: null,
-        error: error.message,
-      });
+      }
     }
   });
 };

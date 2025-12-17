@@ -477,7 +477,10 @@ function renderComprehensiveStats(statsData) {
               ${Object.entries(statsData.requests.byMethod || {})
                 .sort((a, b) => b[1] - a[1])
                 .slice(0, 4)
-                .map(([method, count]) => `<div>${method}: <strong>${count}</strong></div>`)
+                .map(
+                  ([method, count]) =>
+                    `<div>${method}: <strong>${count}</strong></div>`
+                )
                 .join("")}
             </div>
           </div>
@@ -502,23 +505,296 @@ function renderComprehensiveStats(statsData) {
           </div>
         </div>
 
-        <!-- Top Endpoints -->
+        <!-- Performance Metrics -->
+        <div style="margin-top: 25px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+          <div class="stat-card glass" style="padding: 18px; border-radius: 8px; background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(147,51,234,0.05));">
+            <p class="muted" style="margin: 0 0 8px; font-size: 0.85rem;">⚡ Avg Response Time</p>
+            <p style="margin: 0; font-size: 1.8rem; font-weight: 600; color: rgba(59,130,246,0.9);">${
+              statsData.requests.avgResponseTime || 0
+            }ms</p>
+          </div>
+          
+          <div class="stat-card glass" style="padding: 18px; border-radius: 8px; background: linear-gradient(135deg, rgba(34,197,94,0.1), rgba(16,185,129,0.05));">
+            <p class="muted" style="margin: 0 0 8px; font-size: 0.85rem;">✅ Success Rate</p>
+            <p style="margin: 0; font-size: 1.8rem; font-weight: 600; color: rgba(34,197,94,0.9);">${
+              statsData.requests.successRate || 0
+            }%</p>
+          </div>
+          
+          <div class="stat-card glass" style="padding: 18px; border-radius: 8px; background: linear-gradient(135deg, rgba(168,85,247,0.1), rgba(192,132,252,0.05));">
+            <p class="muted" style="margin: 0 0 8px; font-size: 0.85rem;">📊 Data Transferred</p>
+            <p style="margin: 0; font-size: 1.8rem; font-weight: 600; color: rgba(168,85,247,0.9);">${
+              statsData.requests.totalDataTransferred || "0 B"
+            }</p>
+          </div>
+          
+          <div class="stat-card glass" style="padding: 18px; border-radius: 8px; background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(251,191,36,0.05));">
+            <p class="muted" style="margin: 0 0 8px; font-size: 0.85rem;">🌍 Unique IPs</p>
+            <p style="margin: 0; font-size: 1.8rem; font-weight: 600; color: rgba(245,158,11,0.9);">${
+              statsData.requests.uniqueIPs || 0
+            }</p>
+          </div>
+        </div>
+
+        <!-- Performance Analysis -->
         ${
-          statsData.requests.topEndpoints && statsData.requests.topEndpoints.length > 0
+          statsData.requests.slowestEndpoints &&
+          statsData.requests.slowestEndpoints.length > 0
+            ? `
+        <div style="margin-top: 25px;">
+          <h4 style="margin: 0 0 12px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">🐌 Slowest Endpoints</h4>
+          <div style="display: grid; gap: 8px;">
+            ${statsData.requests.slowestEndpoints
+              .map(
+                (ep) => `
+              <div style="padding: 10px 12px; background: rgba(239,68,68,0.08); border-left: 2px solid rgba(239,68,68,0.4); border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-family: var(--mono); font-size: 0.85rem; color: rgba(255,255,255,0.8);">${ep.endpoint}</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <span style="background: rgba(239,68,68,0.2); padding: 4px 8px; border-radius: 4px; font-weight: 600; color: rgba(239,68,68,0.9); font-size: 0.85rem;">${ep.avgDuration}ms avg</span>
+                  <span style="color: rgba(255,255,255,0.5); font-size: 0.8rem;">${ep.count} req</span>
+                </div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+        `
+            : ""
+        }
+
+        ${
+          statsData.requests.fastestEndpoints &&
+          statsData.requests.fastestEndpoints.length > 0
             ? `
         <div style="margin-top: 20px;">
-          <h4 style="margin: 0 0 12px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">Top Endpoints</h4>
+          <h4 style="margin: 0 0 12px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">🚀 Fastest Endpoints</h4>
+          <div style="display: grid; gap: 8px;">
+            ${statsData.requests.fastestEndpoints
+              .map(
+                (ep) => `
+              <div style="padding: 10px 12px; background: rgba(34,197,94,0.08); border-left: 2px solid rgba(34,197,94,0.4); border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-family: var(--mono); font-size: 0.85rem; color: rgba(255,255,255,0.8);">${ep.endpoint}</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <span style="background: rgba(34,197,94,0.2); padding: 4px 8px; border-radius: 4px; font-weight: 600; color: rgba(34,197,94,0.9); font-size: 0.85rem;">${ep.avgDuration}ms avg</span>
+                  <span style="color: rgba(255,255,255,0.5); font-size: 0.8rem;">${ep.count} req</span>
+                </div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+        `
+            : ""
+        }
+
+        <!-- Peak Hours & User Agents -->
+        ${
+          statsData.requests.peakHours &&
+          statsData.requests.peakHours.length > 0
+            ? `
+        <div style="margin-top: 25px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div>
+            <h4 style="margin: 0 0 12px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">🕐 Peak Activity Hours</h4>
+            <div style="padding: 15px; background: rgba(34,211,238,0.08); border-radius: 6px; border-left: 3px solid rgba(34,211,238,0.6);">
+              <div style="font-size: 1.2rem; font-weight: 600; color: rgba(34,211,238,0.9);">${statsData.requests.peakHours.join(
+                ", "
+              )}</div>
+              <div style="font-size: 0.85rem; color: rgba(255,255,255,0.6); margin-top: 4px;">Highest traffic periods (last 24h)</div>
+            </div>
+          </div>
+
+          <div>
+            <h4 style="margin: 0 0 12px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">📱 Top User Agents</h4>
+            <div style="display: grid; gap: 6px;">
+              ${
+                statsData.requests.topUserAgents &&
+                statsData.requests.topUserAgents
+                  .slice(0, 3)
+                  .map(
+                    (ua) => `
+                <div style="padding: 8px 10px; background: rgba(168,85,247,0.08); border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 0.8rem; color: rgba(255,255,255,0.7); font-family: var(--mono);">${ua.userAgent}</span>
+                  <span style="background: rgba(168,85,247,0.2); padding: 2px 6px; border-radius: 3px; font-weight: 600; color: rgba(168,85,247,0.9); font-size: 0.75rem;">${ua.count}</span>
+                </div>
+              `
+                  )
+                  .join("")
+              }
+            </div>
+          </div>
+        </div>
+        `
+            : ""
+        }
+
+        <!-- Top Endpoints -->
+        ${
+          statsData.requests.topEndpoints &&
+          statsData.requests.topEndpoints.length > 0
+            ? `
+        <div style="margin-top: 20px;">
+          <h4 style="margin: 0 0 12px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">🔥 Top Endpoints</h4>
           <div style="display: grid; gap: 8px;">
             ${statsData.requests.topEndpoints
               .map(
                 (ep) => `
               <div style="padding: 10px 12px; background: rgba(34, 211, 238, 0.08); border-left: 2px solid rgba(34, 211, 238, 0.4); border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-family: var(--mono); font-size: 0.9rem; color: rgba(255,255,255,0.8);">${
-                  ep.endpoint
+                <span style="font-family: var(--mono); font-size: 0.9rem; color: rgba(255,255,255,0.8);">${ep.endpoint}</span>
+                <span style="background: rgba(34, 211, 238, 0.2); padding: 4px 8px; border-radius: 4px; font-weight: 600; color: rgba(34, 211, 238, 0.9);">${ep.count}</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+        `
+            : ""
+        }
+
+        <!-- Recent Requests with Expandable Details -->
+        ${
+          statsData.requests.recentRequests &&
+          statsData.requests.recentRequests.length > 0
+            ? `
+        <div style="margin-top: 25px;">
+          <h4 style="margin: 0 0 12px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">Recent Requests</h4>
+          <div style="display: grid; gap: 8px; max-height: 600px; overflow-y: auto;">
+            ${statsData.requests.recentRequests
+              .map(
+                (req, idx) => `
+              <div class="request-item" data-index="${idx}" style="background: rgba(15,23,42,0.9); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; overflow: hidden; transition: all 0.3s ease;">
+                <div class="request-header" onclick="toggleRequestDetails(this)" style="padding: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; background: linear-gradient(135deg, rgba(34,211,238,0.1), rgba(14,165,233,0.05));">
+                  <div style="display: flex; gap: 12px; align-items: center; flex: 1;">
+                    <span style="font-family: var(--mono); font-size: 0.75rem; background: rgba(34,211,238,0.2); padding: 2px 6px; border-radius: 3px; color: rgba(34,211,238,0.9); font-weight: 600;">${
+                      req.method
+                    }</span>
+                    <span style="font-family: var(--mono); font-size: 0.85rem; color: rgba(255,255,255,0.7);">${
+                      req.endpoint
+                    }</span>
+                    <span style="background: ${
+                      req.status < 300
+                        ? "rgba(34,197,94,0.2)"
+                        : req.status < 400
+                        ? "rgba(248,113,113,0.2)"
+                        : "rgba(239,68,68,0.2)"
+                    }; color: ${
+                  req.status < 300
+                    ? "rgba(34,197,94,0.9)"
+                    : req.status < 400
+                    ? "rgba(248,113,113,0.9)"
+                    : "rgba(239,68,68,0.9)"
+                }; padding: 2px 6px; border-radius: 3px; font-size: 0.75rem; font-weight: 600;">${
+                  req.status
                 }</span>
-                <span style="background: rgba(34, 211, 238, 0.2); padding: 4px 8px; border-radius: 4px; font-weight: 600; color: rgba(34, 211, 238, 0.9);">${
-                  ep.count
-                }</span>
+                  </div>
+                  <div style="display: flex; gap: 8px; align-items: center; color: rgba(255,255,255,0.5); font-size: 0.8rem;">
+                    <span>${req.duration}ms</span>
+                    <span style="transform: rotate(0deg); transition: transform 0.3s ease;" class="expand-arrow">▼</span>
+                  </div>
+                </div>
+                <div class="request-details" style="display: none; padding: 12px; background: rgba(0,0,0,0.3); border-top: 1px solid rgba(255,255,255,0.05); color: rgba(255,255,255,0.7); font-size: 0.85rem; font-family: var(--mono); line-height: 1.6;">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px;">
+                    <div>
+                      <div style="color: rgba(255,255,255,0.5); font-size: 0.75rem; margin-bottom: 4px; font-weight: 600;">Timestamp</div>
+                      <div>${new Date(req.timestamp).toLocaleString()}</div>
+                    </div>
+                    <div>
+                      <div style="color: rgba(255,255,255,0.5); font-size: 0.75rem; margin-bottom: 4px; font-weight: 600;">IP Address</div>
+                      <div>${req.ip}</div>
+                    </div>
+                  </div>
+                  
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px;">
+                    <div>
+                      <div style="color: rgba(255,255,255,0.5); font-size: 0.75rem; margin-bottom: 4px; font-weight: 600;">Duration</div>
+                      <div>${req.duration}ms</div>
+                    </div>
+                    <div>
+                      <div style="color: rgba(255,255,255,0.5); font-size: 0.75rem; margin-bottom: 4px; font-weight: 600;">User Agent</div>
+                      <div style="word-break: break-all; font-size: 0.8rem;">${
+                        req.userAgent
+                          ? req.userAgent.substring(0, 100) +
+                            (req.userAgent.length > 100 ? "..." : "")
+                          : "N/A"
+                      }</div>
+                    </div>
+                  </div>
+
+                  ${
+                    req.query && Object.keys(req.query).length > 0
+                      ? `<div style="margin-bottom: 12px;">
+                        <div style="color: rgba(255,255,255,0.5); font-size: 0.75rem; margin-bottom: 4px; font-weight: 600;">Query Parameters</div>
+                        <div style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 3px; word-break: break-all;">${JSON.stringify(
+                          req.query,
+                          null,
+                          2
+                        )}</div>
+                      </div>`
+                      : ""
+                  }
+
+                  ${
+                    req.headers && Object.keys(req.headers).length > 0
+                      ? `<div style="margin-bottom: 12px;">
+                        <div style="color: rgba(255,255,255,0.5); font-size: 0.75rem; margin-bottom: 4px; font-weight: 600;">Request Headers</div>
+                        <div style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 3px; max-height: 150px; overflow-y: auto; font-size: 0.8rem; word-break: break-all;">${Object.entries(
+                          req.headers
+                        )
+                          .map(
+                            ([key, val]) =>
+                              `<div><span style="color: rgba(34,211,238,0.8);">${key}:</span> ${
+                                typeof val === "string"
+                                  ? val.substring(0, 80)
+                                  : JSON.stringify(val)
+                              }</div>`
+                          )
+                          .join("")}</div>
+                      </div>`
+                      : ""
+                  }
+
+                  ${
+                    req.requestBody
+                      ? `<div style="margin-bottom: 12px;">
+                        <div style="color: rgba(255,255,255,0.5); font-size: 0.75rem; margin-bottom: 4px; font-weight: 600;">📤 Request Body</div>
+                        <div style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 3px; max-height: 150px; overflow-y: auto; word-break: break-all;">${
+                          typeof req.requestBody === "string"
+                            ? req.requestBody.substring(0, 500)
+                            : JSON.stringify(
+                                req.requestBody,
+                                null,
+                                2
+                              ).substring(0, 500)
+                        }</div>
+                      </div>`
+                      : ""
+                  }
+
+                  ${
+                    req.responseBody
+                      ? `<div style="margin-bottom: 12px;">
+                        <div style="color: rgba(255,255,255,0.5); font-size: 0.75rem; margin-bottom: 4px; font-weight: 600;">📥 Response Body</div>
+                        <div style="background: rgba(34,197,94,0.08); padding: 8px; border-radius: 3px; max-height: 200px; overflow-y: auto; word-break: break-all; border-left: 2px solid rgba(34,197,94,0.4);">${
+                          typeof req.responseBody === "string"
+                            ? req.responseBody
+                            : JSON.stringify(
+                                req.responseBody,
+                                null,
+                                2
+                              ).substring(0, 1000)
+                        }</div>
+                        <div style="margin-top: 6px; font-size: 0.75rem; color: rgba(255,255,255,0.5);">
+                          <span style="margin-right: 12px;">📦 Size: ${
+                            req.responseSize || "0 B"
+                          }</span>
+                          <span>📄 Type: ${req.contentType || "unknown"}</span>
+                        </div>
+                      </div>`
+                      : ""
+                  }
+                </div>
               </div>
             `
               )
@@ -850,23 +1126,18 @@ function debounce(fn, delay = 250) {
 }
 
 function setLoading(isLoading) {
-  if (isLoading) {
-    els.refreshList.disabled = true;
-    els.refreshAll.disabled = true;
-  } else {
-    els.refreshList.disabled = false;
-    els.refreshAll.disabled = false;
-  }
+  if (els.refreshList) els.refreshList.disabled = isLoading;
+  if (els.refreshAll) els.refreshAll.disabled = isLoading;
 }
 
 function stampSync() {
   const now = new Date().toLocaleTimeString();
-  els.lastSync.textContent = `Last sync: ${now}`;
+  if (els.lastSync) els.lastSync.textContent = `Last sync: ${now}`;
 }
 
 function toggleAutoRefresh(enabled) {
   state.autoRefresh = enabled;
-  els.autoRefreshToggle.checked = enabled;
+  if (els.autoRefreshToggle) els.autoRefreshToggle.checked = enabled;
   localStorage.setItem("autoRefresh", enabled);
   if (state.interval) {
     clearInterval(state.interval);
@@ -880,13 +1151,31 @@ function toggleAutoRefresh(enabled) {
   }
 }
 
+function toggleRequestDetails(headerEl) {
+  const requestItem = headerEl.closest(".request-item");
+  if (!requestItem) return;
+
+  const detailsEl = requestItem.querySelector(".request-details");
+  const arrowEl = headerEl.querySelector(".expand-arrow");
+
+  if (detailsEl.style.display === "none") {
+    detailsEl.style.display = "block";
+    if (arrowEl) arrowEl.style.transform = "rotate(180deg)";
+  } else {
+    detailsEl.style.display = "none";
+    if (arrowEl) arrowEl.style.transform = "rotate(0deg)";
+  }
+}
+
 function logActivity(text) {
   const time = new Date().toLocaleTimeString();
   const li = document.createElement("li");
   li.textContent = `${time} — ${text}`;
-  els.activityFeed.prepend(li);
-  while (els.activityFeed.children.length > 8) {
-    els.activityFeed.removeChild(els.activityFeed.lastChild);
+  if (els.activityFeed) {
+    els.activityFeed.prepend(li);
+    while (els.activityFeed.children.length > 8) {
+      els.activityFeed.removeChild(els.activityFeed.lastChild);
+    }
   }
 }
 
